@@ -1,5 +1,5 @@
-const TOTAL = 32;
-const CACHE = "final-draft-dec8";
+const TOTAL = 33;
+const CACHE = "blank-after-cover-dec8";
 
 // Cover alone (page 1), then spreads 2–3, 4–5, … last odd leftover alone.
 function buildSpreads() {
