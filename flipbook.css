@@ -1,0 +1,289 @@
+:root {
+  --paper: #fff8f1;
+  --desk-top: #f7e6d6;
+  --desk: #edd4bf;
+  --desk-deep: #dfc0a6;
+  --ink: #4a2f2a;
+  --faded: #8a6258;
+  --blossom: #e8a0b0;
+  --blossom-deep: #c96b7c;
+  --brick: #b85c4a;
+  --apple: #7a9a5c;
+  --gutter: #e8d5c4;
+  --shadow: 0 22px 48px rgba(110, 58, 42, 0.18);
+  --page-shadow: 0 10px 28px rgba(90, 45, 32, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -8%, #fff4ea 0%, transparent 55%),
+    radial-gradient(circle at 12% 88%, rgba(232, 160, 176, 0.18), transparent 42%),
+    radial-gradient(circle at 88% 78%, rgba(122, 154, 92, 0.14), transparent 40%),
+    linear-gradient(165deg, var(--desk-top) 0%, var(--desk) 48%, var(--desk-deep) 100%);
+  color: var(--ink);
+  font-family: "Source Serif 4", "Iowan Old Style", Palatino, Georgia, serif;
+}
+
+.reader {
+  width: min(1180px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 26px 0 40px;
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-family: Fraunces, "Iowan Old Style", Palatino, Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 650;
+  font-size: clamp(1.35rem, 3.2vw, 2rem);
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.accent-horse {
+  width: 42px;
+  height: 32px;
+  color: var(--brick);
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.accent-heart {
+  width: 18px;
+  height: 16px;
+  color: var(--blossom-deep);
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.sheet {
+  position: relative;
+  background: linear-gradient(180deg, #fffaf4 0%, var(--paper) 100%);
+  border: 1px solid #edd6c4;
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+
+.spread {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  background: transparent;
+  border-radius: 10px;
+  overflow: visible;
+}
+
+.page {
+  margin: 0;
+  flex: 1 1 50%;
+  min-width: 0;
+  background: #f7efe4;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--page-shadow);
+}
+
+.page[hidden] {
+  display: none;
+}
+
+.page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(76vh, 800px);
+  object-fit: contain;
+  object-position: center center;
+  background: #f7efe4;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.spread.is-single {
+  background: transparent;
+}
+
+.spread.is-single .page {
+  flex: 0 1 min(52%, 540px);
+}
+
+.spread.is-single .page img {
+  max-height: min(78vh, 880px);
+}
+
+.spread:not(.is-single) .page-left {
+  box-shadow:
+    var(--page-shadow),
+    inset -12px 0 18px -14px rgba(90, 45, 32, 0.22);
+}
+
+.spread:not(.is-single) .page-right {
+  box-shadow:
+    var(--page-shadow),
+    inset 12px 0 18px -14px rgba(90, 45, 32, 0.2);
+}
+
+.edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14%;
+  max-width: 120px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.edge:disabled {
+  cursor: default;
+}
+
+.edge-prev {
+  left: 0;
+}
+
+.edge-next {
+  right: 0;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.pager button {
+  appearance: none;
+  border: 1.5px solid #e0b7a4;
+  background: linear-gradient(180deg, #fff9f3 0%, #f8e8dc 100%);
+  color: var(--ink);
+  font-family: Fraunces, "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 0.5rem 1.15rem;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #e4c4b0;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.pager button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fff 0%, #fbeee4 100%);
+  border-color: var(--blossom-deep);
+  transform: translateY(-1px);
+}
+
+.pager button:disabled {
+  opacity: 0.38;
+  cursor: default;
+  box-shadow: none;
+}
+
+.count {
+  margin: 0;
+  min-width: 6.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--faded);
+  font-size: 0.95rem;
+}
+
+.hint {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--faded);
+}
+
+.footer-love {
+  margin: 18px 0 0;
+  text-align: center;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+  color: var(--blossom-deep);
+}
+
+@media (max-width: 720px) {
+  .reader {
+    width: calc(100% - 16px);
+    padding-top: 16px;
+  }
+
+  .masthead {
+    gap: 8px;
+  }
+
+  .accent-horse {
+    width: 34px;
+    height: 26px;
+  }
+
+  .accent-heart {
+    width: 14px;
+    height: 13px;
+  }
+
+  .sheet {
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .spread {
+    gap: 6px;
+  }
+
+  .page img {
+    max-height: 56vh;
+  }
+
+  .spread.is-single .page {
+    flex-basis: 100%;
+  }
+
+  .spread.is-single .page img {
+    max-height: 68vh;
+  }
+
+  .edge {
+    width: 18%;
+  }
+
+  .count {
+    min-width: 5.2rem;
+    font-size: 0.88rem;
+  }
+
+  .pager {
+    gap: 10px;
+  }
+
+  .pager button {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.88rem;
+  }
+}
