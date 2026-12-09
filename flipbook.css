@@ -13,7 +13,9 @@
   --shadow: 0 22px 48px rgba(110, 58, 42, 0.18);
   --page-shadow: 0 10px 28px rgba(90, 45, 32, 0.12);
   --turn-ms: 420ms;
+  --settle-ms: 480ms;
   --turn-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --settle-ease: cubic-bezier(0.22, 0.7, 0.28, 1);
 }
 
 * {
@@ -84,7 +86,12 @@ body {
   border-radius: 18px;
   box-shadow: var(--shadow);
   padding: 14px;
-  overflow: hidden;
+  /* Visible so the 3D leaf isn’t clipped mid-turn; radius still softens the frame. */
+  overflow: visible;
+}
+
+.sheet.is-turning {
+  z-index: 2;
 }
 
 .book-stage {
@@ -138,6 +145,9 @@ body {
     var(--page-shadow),
     inset 0 0 0 1px rgba(232, 200, 180, 0.45);
   align-self: stretch;
+  /* Match PDF page aspect so blank verso keeps height beside Proverbs. */
+  aspect-ratio: 22 / 17;
+  min-height: 100%;
 }
 
 .page.is-blank img {
@@ -204,6 +214,41 @@ body {
   transform: rotateY(4deg) scale(0.992);
 }
 
+/* Cover / Proverbs soft open (no hollow hinged leaf) */
+.spread-base.is-soft-out {
+  animation: softOut 220ms var(--settle-ease) forwards;
+}
+
+.spread-base.is-soft-in {
+  animation: softIn 280ms var(--settle-ease) both;
+}
+
+@keyframes softOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  100% {
+    opacity: 0.2;
+    transform: scale(0.985) rotateY(-6deg);
+    filter: brightness(0.96);
+  }
+}
+
+@keyframes softIn {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.982) translateY(8px);
+    filter: brightness(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
 /* 3D hinged leaf */
 .flipper {
   position: absolute;
@@ -263,6 +308,15 @@ body {
   transform: rotateY(180deg);
   background:
     linear-gradient(105deg, #f3e4d4 0%, #fff7ef 42%, #f0dfcf 100%);
+}
+
+.flip-back.is-paper {
+  background:
+    radial-gradient(ellipse at 28% 18%, #fffdf9 0%, transparent 55%),
+    linear-gradient(165deg, #fffaf4 0%, #f3e6d8 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(232, 200, 180, 0.4),
+    0 14px 36px rgba(90, 45, 32, 0.18);
 }
 
 .flip-back::after {
@@ -341,6 +395,71 @@ body {
   }
   100% {
     opacity: 0.2;
+  }
+}
+
+/* After a turn settles: soft rise for text pages, gentle zoom for art pages.
+   Pages are full-page rasters, so we animate the panel — not words vs art inside the PNG. */
+.page.is-settling img {
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
+}
+
+.page.is-settling.settle-rise img {
+  animation: pageSettleRise var(--settle-ms) var(--settle-ease) both;
+}
+
+.page.is-settling.settle-zoom img {
+  animation: pageSettleZoom var(--settle-ms) var(--settle-ease) both;
+}
+
+.page.is-settling::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 52%,
+    rgba(90, 45, 32, 0.07) 100%
+  );
+  opacity: 0;
+  animation: settleVignette var(--settle-ms) var(--settle-ease) both;
+}
+
+@keyframes pageSettleRise {
+  0% {
+    opacity: 0.55;
+    transform: translateY(12px);
+    filter: blur(0.35px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: none;
+  }
+}
+
+@keyframes pageSettleZoom {
+  0% {
+    opacity: 0.62;
+    transform: scale(0.978);
+    filter: saturate(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+@keyframes settleVignette {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -500,10 +619,17 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .spread,
+  .spread-base.is-soft-out,
+  .spread-base.is-soft-in,
   .flipper,
   .flipper.dir-next.is-flipping,
-  .flipper.dir-prev.is-flipping {
+  .flipper.dir-prev.is-flipping,
+  .page.is-settling img,
+  .page.is-settling::after {
     animation: none !important;
     transition: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

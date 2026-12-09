@@ -1,6 +1,7 @@
 const TOTAL = 32;
-const CACHE = "final-draft-turn-dec8";
+const CACHE = "settle-turn-dec8c";
 const TURN_MS = 420;
+const SETTLE_MS = 480;
 
 // Cover alone, then blank | Proverbs (page 2 on the right) so the verse
 // doesn't open on the left. Remaining PDF pages pair as 3|4, 5|6, …
@@ -18,9 +19,16 @@ function buildSpreads() {
 }
 
 const SPREADS = buildSpreads();
-const state = { index: 0, turning: false };
+
+// Full-page rasters: soft “text” settle for verse/dedication-like pages,
+// gentle zoom settle for illustration-heavy pages.
+const TEXTISH = new Set([2, 3]); // Proverbs + dedication (raster text panels)
+
+const state = { index: 0, turning: false, turnId: 0 };
 
 const $ = (id) => document.getElementById(id);
+const reducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function pageSrc(n) {
   const num = String(n).padStart(2, "0");
@@ -67,6 +75,30 @@ function isSingle(spread) {
   return !(hasLeft && hasRight);
 }
 
+function clearSettle(figure) {
+  figure.classList.remove("is-settling", "settle-rise", "settle-zoom");
+}
+
+function playSettle(spread) {
+  if (reducedMotion()) return;
+
+  const pairs = [
+    ["page-left", spread.left],
+    ["page-right", spread.right],
+  ];
+
+  for (const [id, pageNum] of pairs) {
+    const figure = $(id);
+    clearSettle(figure);
+    if (pageNum == null || pageNum === "blank" || figure.hidden) continue;
+
+    const kind = TEXTISH.has(pageNum) ? "settle-rise" : "settle-zoom";
+    // Retrigger animation even when turning quickly between spreads.
+    void figure.offsetWidth;
+    figure.classList.add("is-settling", kind);
+  }
+}
+
 function render() {
   const spread = SPREADS[state.index];
   const atStart = state.index === 0;
@@ -100,69 +132,165 @@ function leafSrc(pageNum) {
   return pageSrc(pageNum);
 }
 
-async function animateTurn(delta) {
-  const from = SPREADS[state.index];
-  const to = SPREADS[state.index + delta];
+function lockStageHeight() {
   const stage = $("book-stage");
+  stage.style.minHeight = `${Math.ceil(stage.getBoundingClientRect().height)}px`;
+}
+
+function unlockStageHeight() {
+  $("book-stage").style.minHeight = "";
+}
+
+function resetFlipperPlacement(flipper) {
+  flipper.style.top = "";
+  flipper.style.bottom = "";
+  flipper.style.left = "";
+  flipper.style.right = "";
+  flipper.style.width = "";
+  flipper.style.height = "";
+  flipper.style.transformOrigin = "";
+}
+
+/** Place the hinged leaf exactly over the page being turned (fixes cover/single). */
+function placeFlipper(flipper, pageEl, goingNext) {
+  const stage = $("book-stage");
+  const stageRect = stage.getBoundingClientRect();
+  const pageRect = pageEl.getBoundingClientRect();
+
+  flipper.style.top = `${pageRect.top - stageRect.top}px`;
+  flipper.style.bottom = "auto";
+  flipper.style.height = `${pageRect.height}px`;
+  flipper.style.width = `${pageRect.width}px`;
+  flipper.style.left = `${pageRect.left - stageRect.left}px`;
+  flipper.style.right = "auto";
+  flipper.style.transformOrigin = goingNext ? "left center" : "right center";
+}
+
+function cleanupTurn() {
+  const stage = $("book-stage");
+  const sheet = $("sheet");
   const flipper = $("flipper");
   const front = $("flip-front-img");
   const back = $("flip-back-img");
 
+  flipper.classList.remove("is-flipping", "is-active", "dir-next", "dir-prev");
+  stage.classList.remove("is-turning-next", "is-turning-prev");
+  sheet.classList.remove("is-turning");
+  $("spread").classList.remove("is-soft-out", "is-soft-in");
+  resetFlipperPlacement(flipper);
+
+  $("page-left").style.visibility = "";
+  $("page-right").style.visibility = "";
+
+  front.removeAttribute("src");
+  back.removeAttribute("src");
+  back.style.visibility = "";
+  $("flip-back").classList.remove("is-paper");
+
+  unlockStageHeight();
+}
+
+async function softCrossfade(delta) {
+  const stage = $("book-stage");
+  const sheet = $("sheet");
+  lockStageHeight();
+  sheet.classList.add("is-turning");
+  stage.classList.add(delta > 0 ? "is-turning-next" : "is-turning-prev");
+  $("spread").classList.add("is-soft-out");
+
+  await wait(Math.min(220, TURN_MS * 0.45));
+  state.index += delta;
+  render();
+  $("spread").classList.remove("is-soft-out");
+  $("spread").classList.add("is-soft-in");
+
+  await wait(Math.min(280, TURN_MS * 0.55));
+  $("spread").classList.remove("is-soft-in");
+  cleanupTurn();
+  playSettle(SPREADS[state.index]);
+}
+
+async function animateTurn(delta) {
+  const from = SPREADS[state.index];
+  const to = SPREADS[state.index + delta];
+  const stage = $("book-stage");
+  const sheet = $("sheet");
+  const flipper = $("flipper");
+  const front = $("flip-front-img");
+  const back = $("flip-back-img");
+  const flipBack = $("flip-back");
+
   const goingNext = delta > 0;
-  // Hinge from the outer page of the open spread.
   const frontPage = goingNext ? from.right : from.left;
   const backPage = goingNext ? to.left : to.right;
+  const peelEl = goingNext ? $("page-right") : $("page-left");
 
-  // Skip fancy leaf when both sides are single/cover-ish and there's little to flip.
-  const canFlip =
-    frontPage != null &&
-    frontPage !== "blank" &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Cover / single ↔ blank|Proverbs: hinged leaf can’t land cleanly on a
+  // half-width blank, so use a soft open/close instead of a hollow flip.
+  const needsSoft =
+    isSingle(from) ||
+    isSingle(to) ||
+    frontPage === "blank" ||
+    backPage === "blank";
 
-  if (!canFlip) {
+  if (reducedMotion() || frontPage == null || frontPage === "blank") {
     state.index += delta;
     render();
+    playSettle(SPREADS[state.index]);
     return;
   }
 
-  front.src = leafSrc(frontPage);
-  if (backPage != null && backPage !== "blank") {
-    back.src = leafSrc(backPage);
-    back.style.visibility = "visible";
-  } else {
-    back.removeAttribute("src");
-    back.style.visibility = "hidden";
+  if (needsSoft) {
+    await softCrossfade(delta);
+    return;
   }
 
-  flipper.classList.remove("dir-next", "dir-prev", "is-flipping", "is-active");
-  // Force reflow so the next animation always restarts.
+  if (!peelEl || peelEl.hidden) {
+    state.index += delta;
+    render();
+    playSettle(SPREADS[state.index]);
+    return;
+  }
+
+  lockStageHeight();
+  sheet.classList.add("is-turning");
+
+  front.src = leafSrc(frontPage);
+  back.src = leafSrc(backPage);
+  back.style.visibility = "visible";
+  flipBack.classList.remove("is-paper");
+
+  flipper.classList.remove("is-flipping", "is-active", "dir-next", "dir-prev");
+  resetFlipperPlacement(flipper);
+  placeFlipper(flipper, peelEl, goingNext);
   void flipper.offsetWidth;
 
   flipper.classList.add("is-active", goingNext ? "dir-next" : "dir-prev");
   stage.classList.add(goingNext ? "is-turning-next" : "is-turning-prev");
 
-  // Hide the page being peeled so it doesn't double-show under the leaf.
-  if (goingNext) {
-    $("page-right").style.visibility = "hidden";
-  } else {
-    $("page-left").style.visibility = "hidden";
-  }
+  // Hide only the page being peeled so the leaf is the sole face.
+  peelEl.style.visibility = "hidden";
 
   flipper.classList.add("is-flipping");
 
-  // Swap base content at mid-turn (leaf covers the change).
+  // Mid-turn: swap base spread while the leaf is edge-on.
   await wait(TURN_MS * 0.48);
   state.index += delta;
   render();
-  $("page-left").style.visibility = "";
-  $("page-right").style.visibility = "";
+
+  // Second half: leaf covers the destination side (left when going next).
+  if (goingNext) {
+    $("page-left").style.visibility = "hidden";
+    $("page-right").style.visibility = "";
+  } else {
+    $("page-right").style.visibility = "hidden";
+    $("page-left").style.visibility = "";
+  }
 
   await wait(TURN_MS * 0.52);
 
-  flipper.classList.remove("is-flipping", "is-active", "dir-next", "dir-prev");
-  stage.classList.remove("is-turning-next", "is-turning-prev");
-  front.removeAttribute("src");
-  back.removeAttribute("src");
+  cleanupTurn();
+  playSettle(SPREADS[state.index]);
 }
 
 async function go(delta) {
@@ -170,14 +298,20 @@ async function go(delta) {
   const next = state.index + delta;
   if (next < 0 || next >= SPREADS.length) return;
 
+  const turnId = ++state.turnId;
   state.turning = true;
   render(); // disable controls during turn
   try {
     await animateTurn(delta);
+  } catch (err) {
+    cleanupTurn();
+    console.warn("page turn interrupted", err);
   } finally {
-    state.turning = false;
-    render();
-    preloadNeighbors();
+    if (turnId === state.turnId) {
+      state.turning = false;
+      render();
+      preloadNeighbors();
+    }
   }
 }
 
@@ -209,5 +343,18 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+["page-left", "page-right"].forEach((id) => {
+  $(id).addEventListener("animationend", (event) => {
+    if (
+      event.animationName === "pageSettleRise" ||
+      event.animationName === "pageSettleZoom" ||
+      event.animationName === "settleVignette"
+    ) {
+      clearSettle($(id));
+    }
+  });
+});
+
 render();
 preloadNeighbors();
+playSettle(SPREADS[state.index]);

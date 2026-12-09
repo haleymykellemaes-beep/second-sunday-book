@@ -1,5 +1,5 @@
-# Second Sunday at Grammie's — digital flip book
+# Second Sunday at Grammie's
 
-Warm two-page-spread reader for family. Built from the latest final draft PDF.
+A cute two-page-spread flip book for family.
 
 Live: https://haleymykellemaes-beep.github.io/second-sunday-book/
