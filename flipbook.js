@@ -1,7 +1,7 @@
 const TOTAL = 33; // PDF pages 1–32 + final QR sample page
-const CACHE = "finalfinal-dec8";
+const CACHE = "turns-words-dec8";
 const TURN_MS = 420;
-const SETTLE_MS = 480;
+const SETTLE_MS = 520;
 
 // Cover alone, then blank | Proverbs (page 2 on the right) so the verse
 // doesn't open on the left. Story pages pair as 3|4 … 31|32, then QR alone.
@@ -23,9 +23,16 @@ function buildSpreads() {
 
 const SPREADS = buildSpreads();
 
-// Full-page rasters: soft “text” settle for verse/dedication-like pages,
-// gentle zoom settle for illustration-heavy pages.
-const TEXTISH = new Set([2, 3, 33]); // Proverbs + dedication + QR sample
+// Full-page rasters: soft “text” settle for verse/dedication/text-panel pages,
+// gentle zoom settle for illustration-heavy pages. (Cannot animate words inside PNGs.)
+const TEXTISH = new Set([
+  2, // Proverbs
+  3, // dedication
+  9, 10, 11, 12, 13, 14, 15, 16, // early story text panels
+  17, 18, 19, 20, 21, 22, 23, // mid story text panels
+  25, 26, 27, 28, 31, // later text panels
+  33, // QR sample
+]);
 
 const state = { index: 0, turning: false, turnId: 0 };
 
@@ -135,13 +142,20 @@ function leafSrc(pageNum) {
   return pageSrc(pageNum);
 }
 
-function lockStageHeight() {
+function lockStageHeight(px) {
   const stage = $("book-stage");
-  stage.style.minHeight = `${Math.ceil(stage.getBoundingClientRect().height)}px`;
+  const h =
+    px != null
+      ? Math.ceil(px)
+      : Math.ceil(stage.getBoundingClientRect().height);
+  stage.style.minHeight = `${h}px`;
+  stage.style.height = `${h}px`;
 }
 
 function unlockStageHeight() {
-  $("book-stage").style.minHeight = "";
+  const stage = $("book-stage");
+  stage.style.minHeight = "";
+  stage.style.height = "";
 }
 
 function resetFlipperPlacement(flipper) {
@@ -196,7 +210,8 @@ function cleanupTurn() {
 async function softCrossfade(delta) {
   const stage = $("book-stage");
   const sheet = $("sheet");
-  lockStageHeight();
+  const beforeH = stage.getBoundingClientRect().height;
+  lockStageHeight(beforeH);
   sheet.classList.add("is-turning");
   stage.classList.add(delta > 0 ? "is-turning-next" : "is-turning-prev");
   $("spread").classList.add("is-soft-out");
@@ -204,10 +219,16 @@ async function softCrossfade(delta) {
   await wait(Math.min(220, TURN_MS * 0.45));
   state.index += delta;
   render();
+
+  // Re-lock to the taller of before/after so single↔spread doesn't pop.
+  unlockStageHeight();
+  const afterH = stage.getBoundingClientRect().height;
+  lockStageHeight(Math.max(beforeH, afterH));
+
   $("spread").classList.remove("is-soft-out");
   $("spread").classList.add("is-soft-in");
 
-  await wait(Math.min(280, TURN_MS * 0.55));
+  await wait(Math.min(300, TURN_MS * 0.6));
   $("spread").classList.remove("is-soft-in");
   cleanupTurn();
   playSettle(SPREADS[state.index]);
@@ -228,15 +249,15 @@ async function animateTurn(delta) {
   const backPage = goingNext ? to.left : to.right;
   const peelEl = goingNext ? $("page-right") : $("page-left");
 
-  // Cover / single ↔ blank|Proverbs: hinged leaf can’t land cleanly on a
-  // half-width blank, so use a soft open/close instead of a hollow flip.
+  // Cover / single ↔ blank|Proverbs / QR: soft open/close (also when the
+  // peel face is blank/null — previously those fell through to an instant jump).
   const needsSoft =
     isSingle(from) ||
     isSingle(to) ||
     frontPage === "blank" ||
     backPage === "blank";
 
-  if (reducedMotion() || frontPage == null || frontPage === "blank") {
+  if (reducedMotion()) {
     state.index += delta;
     render();
     playSettle(SPREADS[state.index]);
@@ -248,7 +269,7 @@ async function animateTurn(delta) {
     return;
   }
 
-  if (!peelEl || peelEl.hidden) {
+  if (!peelEl || peelEl.hidden || frontPage == null) {
     state.index += delta;
     render();
     playSettle(SPREADS[state.index]);
