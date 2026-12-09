@@ -1,5 +1,5 @@
 const TOTAL = 33; // PDF pages 1–32 + final QR sample page
-const CACHE = "finaldraft-dec8-v2";
+const CACHE = "finalfinal-dec8";
 const TURN_MS = 420;
 const SETTLE_MS = 480;
 
