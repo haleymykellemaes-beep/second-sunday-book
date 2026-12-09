@@ -137,11 +137,11 @@ body {
   box-shadow:
     var(--page-shadow),
     inset 0 0 0 1px rgba(232, 200, 180, 0.45);
+  align-self: stretch;
 }
 
 .page.is-blank img {
-  visibility: hidden;
-  min-height: min(76vh, 800px);
+  display: none;
 }
 
 .page[hidden] {
