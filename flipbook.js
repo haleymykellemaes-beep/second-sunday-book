@@ -1,20 +1,23 @@
-const TOTAL = 32;
-const CACHE = "settle-turn-dec8c";
+const TOTAL = 33; // PDF pages 1–32 + final QR sample page
+const CACHE = "finaldraft-qr-dec8";
 const TURN_MS = 420;
 const SETTLE_MS = 480;
 
 // Cover alone, then blank | Proverbs (page 2 on the right) so the verse
-// doesn't open on the left. Remaining PDF pages pair as 3|4, 5|6, …
+// doesn't open on the left. Story pages pair as 3|4 … 31|32, then QR alone.
 function buildSpreads() {
+  const storyLast = TOTAL - 1; // last PDF page before QR
   const spreads = [
     { left: null, right: 1 },
     { left: "blank", right: 2 },
   ];
-  for (let p = 3; p <= TOTAL; p += 2) {
+  for (let p = 3; p <= storyLast; p += 2) {
     const left = p;
-    const right = p + 1 <= TOTAL ? p + 1 : null;
+    const right = p + 1 <= storyLast ? p + 1 : null;
     spreads.push({ left, right });
   }
+  // Closing QR sample card — alone on the right, like the cover.
+  spreads.push({ left: null, right: TOTAL });
   return spreads;
 }
 
@@ -22,7 +25,7 @@ const SPREADS = buildSpreads();
 
 // Full-page rasters: soft “text” settle for verse/dedication-like pages,
 // gentle zoom settle for illustration-heavy pages.
-const TEXTISH = new Set([2, 3]); // Proverbs + dedication (raster text panels)
+const TEXTISH = new Set([2, 3, 33]); // Proverbs + dedication + QR sample
 
 const state = { index: 0, turning: false, turnId: 0 };
 
