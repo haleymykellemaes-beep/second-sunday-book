@@ -39,7 +39,7 @@ body {
   font-family: "Source Serif 4", "Iowan Old Style", Palatino, Georgia, serif;
 }
 
-/* Flower frame around the viewport (built by flora.js). */
+/* Flower frame around the viewport (real flower photos, cut out). */
 .flora {
   position: fixed;
   inset: 0;
@@ -48,22 +48,92 @@ body {
   pointer-events: none;
 }
 
-.flower {
+.fl {
   position: absolute;
-  transform: translate(-50%, -50%) rotate(var(--r, 0deg));
-  animation: sway var(--dur, 10s) ease-in-out var(--delay, 0s) infinite alternate;
-  filter: drop-shadow(0 6px 10px rgba(160, 60, 90, 0.16));
-}
-
-.flower svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 6px 12px rgba(170, 70, 100, 0.14));
+  animation: sway var(--dur, 11s) ease-in-out var(--delay, 0s) infinite alternate;
 }
 
 @keyframes sway {
-  from { transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) - 3deg)); }
-  to { transform: translate(-50%, -50%) rotate(calc(var(--r, 0deg) + 3deg)); }
+  from { transform: rotate(calc(var(--r, 0deg) - 1.5deg)); }
+  to { transform: rotate(calc(var(--r, 0deg) + 1.5deg)); }
+}
+
+.fl-tl {
+  left: -1.5vw;
+  top: -2vh;
+  width: clamp(190px, 25vw, 400px);
+  transform-origin: top left;
+  --dur: 12s;
+}
+
+.fl-tr {
+  right: -1vw;
+  top: -9vh;
+  width: clamp(150px, 19vw, 310px);
+  transform-origin: top right;
+  --dur: 10s;
+  --delay: -3s;
+}
+
+.fl-hib {
+  left: 23vw;
+  bottom: 2vh;
+  width: clamp(100px, 10vw, 170px);
+  --r: -14deg;
+  --dur: 9s;
+  --delay: -5s;
+}
+
+/* The lily was cut by the photo's edge: keep that edge on the screen edge. */
+.fl-lily {
+  right: 0;
+  top: 33vh;
+  width: clamp(70px, 6.5vw, 120px);
+  transform-origin: right center;
+  --dur: 10s;
+  --delay: -2s;
+}
+
+.fl-lily-l {
+  display: none;
+  left: 0;
+  transform-origin: left center;
+  --dur: 10s;
+  --delay: -2s;
+}
+
+.fl-garland {
+  left: 0.5vw;
+  top: 24vh;
+  height: clamp(280px, 52vh, 620px);
+  width: auto;
+  transform-origin: top left;
+  --dur: 13s;
+  --delay: -6s;
+}
+
+.fl-bl {
+  left: -1vw;
+  bottom: -1.5vh;
+  width: clamp(190px, 26vw, 420px);
+  transform-origin: bottom left;
+  --dur: 11s;
+  --delay: -4s;
+}
+
+.fl-br {
+  right: -1vw;
+  bottom: -2vh;
+  height: clamp(260px, 50vh, 600px);
+  width: auto;
+  transform-origin: bottom right;
+  --dur: 12s;
+  --delay: -8s;
 }
 
 .reader {
@@ -87,27 +157,13 @@ body {
   text-align: center;
   font-family: Fraunces, "Iowan Old Style", Palatino, Georgia, serif;
   font-optical-sizing: auto;
-  font-weight: 650;
-  font-size: clamp(1.35rem, 3.2vw, 2rem);
-  letter-spacing: 0.01em;
+  font-weight: 800;
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  letter-spacing: 0;
+  text-shadow: 0 1px 10px rgba(253, 227, 234, 0.95), 0 0 2px rgba(253, 227, 234, 0.9);
   line-height: 1.15;
   color: var(--ink);
-}
-
-.accent-horse {
-  width: 42px;
-  height: 32px;
-  color: var(--brick);
-  flex-shrink: 0;
-  opacity: 0.92;
-}
-
-.accent-heart {
-  width: 18px;
-  height: 16px;
-  color: var(--blossom-deep);
-  flex-shrink: 0;
-  opacity: 0.9;
 }
 
 .sheet {
@@ -181,10 +237,8 @@ body {
   box-shadow:
     var(--page-shadow),
     inset 0 0 0 1px rgba(232, 200, 180, 0.45);
+  /* Stretches to the height of the page beside it. */
   align-self: stretch;
-  /* Match PDF page aspect so blank verso keeps height beside Proverbs. */
-  aspect-ratio: 22 / 17;
-  min-height: 100%;
 }
 
 .page.is-blank img {
@@ -467,6 +521,36 @@ body {
   color: var(--faded);
 }
 
+.hint-touch {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .hint-desk { display: none; }
+  .hint-touch { display: inline; }
+}
+
+/* Single-page (phone portrait) turn: page lifts away / lays down. */
+.flipper.peel-out {
+  transform-origin: left center;
+  animation: peelOut var(--turn-ms) var(--turn-ease) forwards;
+}
+
+.flipper.peel-in {
+  transform-origin: left center;
+  animation: peelIn var(--turn-ms) var(--turn-ease) forwards;
+}
+
+@keyframes peelOut {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(-100deg); }
+}
+
+@keyframes peelIn {
+  from { transform: rotateY(-100deg); }
+  to { transform: rotateY(0deg); }
+}
+
 .footer-love {
   margin: 18px 0 0;
   text-align: center;
@@ -484,16 +568,7 @@ body {
 
   .masthead {
     gap: 8px;
-  }
-
-  .accent-horse {
-    width: 34px;
-    height: 26px;
-  }
-
-  .accent-heart {
-    width: 14px;
-    height: 13px;
+    margin-bottom: 12px;
   }
 
   .sheet {
@@ -518,7 +593,7 @@ body {
 
   .spread.is-single .page img,
   .spread.is-single .page.is-blank img {
-    max-height: 56vh;
+    max-height: 70vh;
   }
 
   .edge {
@@ -539,10 +614,65 @@ body {
     font-size: 0.88rem;
   }
 
-  /* Prefer a lighter slide on small screens if 3D feels cramped */
   .flipper {
     width: calc(50% - 3px);
   }
+
+  /* Phone flower frame: corners at the top, a fuller bouquet below the book. */
+  .fl-tl { width: 40vw; left: -4vw; top: -3vh; }
+  .fl-tr { width: 30vw; right: -3vw; top: -6vh; }
+  .fl-garland { height: 36vh; left: auto; right: -2vw; top: 50vh; transform-origin: top right; }
+  .fl-lily { display: none; }
+  .fl-lily-l { display: block; width: 14vw; top: 58vh; }
+  .fl-hib { width: 22vw; left: 40vw; bottom: 13vh; }
+
+  .title {
+    font-size: clamp(1.35rem, 6.6vw, 1.8rem);
+    padding: 0 6px;
+  }
+  .fl-bl { width: 52vw; left: -3vw; bottom: -1vh; }
+  .fl-br { height: 34vh; right: -3vw; bottom: -1vh; }
+}
+
+/* Phones turned sideways: fit the whole spread on screen. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .reader {
+    padding: 6px 0 16px;
+  }
+
+  .masthead {
+    margin-bottom: 6px;
+  }
+
+  .title {
+    font-size: 1.3rem;
+  }
+
+  .sheet {
+    padding: 6px;
+  }
+
+  .page img,
+  .spread.is-single .page img {
+    max-height: calc(100vh - 120px);
+  }
+
+  .pager {
+    margin-top: 8px;
+  }
+
+  .pager button {
+    padding: 0.3rem 0.9rem;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .fl-tl, .fl-bl { width: 22vw; }
+  .fl-tr { width: 16vw; }
+  .fl-br { height: 60vh; }
+  .fl-garland, .fl-hib, .fl-lily, .fl-lily-l { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -553,11 +683,15 @@ body {
   .flipper.dir-next.is-flipping,
   .flipper.dir-prev.is-flipping,
   .flip-face::after,
-  .flower {
+  .fl {
     animation: none !important;
     transition: none !important;
     filter: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  .fl {
+    transform: rotate(var(--r, 0deg)) !important;
   }
 }

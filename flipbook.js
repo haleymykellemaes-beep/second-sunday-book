@@ -5,7 +5,16 @@ const SETTLE_MS = 520;
 
 // Cover alone, then blank | Proverbs (page 2 on the right) so the verse
 // doesn't open on the left. Story pages pair as 3|4 … 31|32, then QR alone.
+// Phones held upright show one page at a time so the words stay readable.
+const singleMQ = window.matchMedia("(max-width: 720px) and (orientation: portrait)");
+let SINGLE_MODE = singleMQ.matches;
+
 function buildSpreads() {
+  if (SINGLE_MODE) {
+    const out = [];
+    for (let p = 1; p <= TOTAL; p++) out.push({ left: null, right: p });
+    return out;
+  }
   const storyLast = TOTAL - 1; // last PDF page before QR
   const spreads = [
     { left: null, right: 1 },
@@ -21,7 +30,7 @@ function buildSpreads() {
   return spreads;
 }
 
-const SPREADS = buildSpreads();
+let SPREADS = buildSpreads();
 
 // Full-page rasters: soft “text” settle for verse/dedication/text-panel pages,
 // gentle zoom settle for illustration-heavy pages. (Cannot animate words inside PNGs.)
@@ -190,7 +199,7 @@ function cleanupTurn() {
   const front = $("flip-front-img");
   const back = $("flip-back-img");
 
-  flipper.classList.remove("is-flipping", "is-active", "dir-next", "dir-prev");
+  flipper.classList.remove("is-flipping", "is-active", "dir-next", "dir-prev", "peel-out", "peel-in");
   stage.classList.remove("is-turning-next", "is-turning-prev");
   sheet.classList.remove("is-turning");
   $("spread").classList.remove("is-soft-out", "is-soft-in");
@@ -235,6 +244,62 @@ async function softCrossfade(delta) {
   cleanupTurn();
 }
 
+/** Phone portrait: the page lifts away to the left (next) or lays back down (prev). */
+async function singlePageTurn(delta, from, to) {
+  const sheet = $("sheet");
+  const flipper = $("flipper");
+  const front = $("flip-front-img");
+  const back = $("flip-back-img");
+  const goingNext = delta > 0;
+
+  lockStageHeight();
+  sheet.classList.add("is-turning");
+  back.removeAttribute("src");
+  back.style.visibility = "hidden";
+
+  // The leaf shows the old page (next) or the incoming page (prev).
+  front.src = pageSrc(goingNext ? from.right : to.right);
+  if (front.decode) await front.decode().catch(() => {});
+
+  flipper.classList.remove("is-flipping", "is-active", "dir-next", "dir-prev", "peel-out", "peel-in");
+  resetFlipperPlacement(flipper);
+  placeFlipper(flipper, $("page-right"), true);
+
+  if (goingNext) {
+    // New page goes underneath (already decoded), old page lifts off the top.
+    const under = $("img-right");
+    under.src = pageSrc(to.right);
+    if (under.decode) await under.decode().catch(() => {});
+  }
+
+  void flipper.offsetWidth;
+  flipper.classList.add("is-active", goingNext ? "peel-out" : "peel-in");
+
+  await new Promise((resolve) => {
+    const done = (e) => {
+      if (e && e.target !== flipper) return;
+      flipper.removeEventListener("animationend", done);
+      resolve();
+    };
+    flipper.addEventListener("animationend", done);
+    setTimeout(done, TURN_MS + 120);
+  });
+
+  if (!goingNext) {
+    // Leaf now fully covers the page: put the new page underneath first.
+    const under = $("img-right");
+    under.src = pageSrc(to.right);
+    if (under.decode) await under.decode().catch(() => {});
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+
+  state.index += delta;
+  render();
+  await new Promise((r) => requestAnimationFrame(r));
+  flipper.classList.remove("peel-out", "peel-in");
+  cleanupTurn();
+}
+
 async function animateTurn(delta) {
   const from = SPREADS[state.index];
   const to = SPREADS[state.index + delta];
@@ -265,6 +330,11 @@ async function animateTurn(delta) {
   }
 
   await ensureSpreadDecoded(to);
+
+  if (SINGLE_MODE) {
+    await singlePageTurn(delta, from, to);
+    return;
+  }
 
   if (needsSoft) {
     await softCrossfade(delta);
@@ -383,6 +453,38 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     go(1);
   }
+});
+
+// Swipe to turn on touch screens.
+(() => {
+  let x0 = null;
+  let y0 = null;
+  const sheet = $("sheet");
+  sheet.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    x0 = e.touches[0].clientX;
+    y0 = e.touches[0].clientY;
+  }, { passive: true });
+  sheet.addEventListener("touchend", (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    const dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) go(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
+// Rotate phone / resize window: switch between one page and two-page spreads,
+// staying on the same page.
+singleMQ.addEventListener("change", () => {
+  const cur = SPREADS[state.index];
+  const page = [cur.left, cur.right].find((p) => typeof p === "number") || 1;
+  SINGLE_MODE = singleMQ.matches;
+  SPREADS = buildSpreads();
+  const i = SPREADS.findIndex((s) => s.left === page || s.right === page);
+  state.index = i < 0 ? 0 : i;
+  render();
+  preloadNeighbors();
 });
 
 render();
