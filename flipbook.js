@@ -1,6 +1,6 @@
 const TOTAL = 33; // PDF pages 1–32 + final QR sample page
 const CACHE = "turns-words-dec8";
-const TURN_MS = 420;
+const TURN_MS = 680;
 const SETTLE_MS = 520;
 
 // Cover alone, then blank | Proverbs (page 2 on the right) so the verse
@@ -85,28 +85,28 @@ function isSingle(spread) {
   return !(hasLeft && hasRight);
 }
 
-function clearSettle(figure) {
-  figure.classList.remove("is-settling", "settle-rise", "settle-zoom");
+function playSettle() {}
+
+/** Load + decode images before they are shown so nothing pops in mid-turn. */
+const decoded = new Map();
+function ensureDecoded(pageNum) {
+  if (pageNum == null || pageNum === "blank") return Promise.resolve();
+  const src = pageSrc(pageNum);
+  if (!decoded.has(src)) {
+    const img = new Image();
+    img.src = src;
+    const p = (img.decode ? img.decode() : Promise.resolve()).catch(() => {});
+    decoded.set(src, { img, p });
+  }
+  return decoded.get(src).p;
 }
 
-function playSettle(spread) {
-  if (reducedMotion()) return;
-
-  const pairs = [
-    ["page-left", spread.left],
-    ["page-right", spread.right],
-  ];
-
-  for (const [id, pageNum] of pairs) {
-    const figure = $(id);
-    clearSettle(figure);
-    if (pageNum == null || pageNum === "blank" || figure.hidden) continue;
-
-    const kind = TEXTISH.has(pageNum) ? "settle-rise" : "settle-zoom";
-    // Retrigger animation even when turning quickly between spreads.
-    void figure.offsetWidth;
-    figure.classList.add("is-settling", kind);
-  }
+function ensureSpreadDecoded(spread) {
+  // Never wait forever on a slow network — cap at 1.5s.
+  return Promise.race([
+    Promise.all([ensureDecoded(spread.left), ensureDecoded(spread.right)]),
+    wait(1500),
+  ]);
 }
 
 function render() {
@@ -209,29 +209,24 @@ function cleanupTurn() {
 
 async function softCrossfade(delta) {
   const stage = $("book-stage");
-  const sheet = $("sheet");
+  const spreadEl = $("spread");
   const beforeH = stage.getBoundingClientRect().height;
   lockStageHeight(beforeH);
-  sheet.classList.add("is-turning");
-  stage.classList.add(delta > 0 ? "is-turning-next" : "is-turning-prev");
-  $("spread").classList.add("is-soft-out");
+  spreadEl.classList.add("is-soft-out");
+  await wait(200);
 
-  await wait(Math.min(220, TURN_MS * 0.45));
   state.index += delta;
   render();
-
-  // Re-lock to the taller of before/after so single↔spread doesn't pop.
   unlockStageHeight();
   const afterH = stage.getBoundingClientRect().height;
   lockStageHeight(Math.max(beforeH, afterH));
 
-  $("spread").classList.remove("is-soft-out");
-  $("spread").classList.add("is-soft-in");
-
-  await wait(Math.min(300, TURN_MS * 0.6));
-  $("spread").classList.remove("is-soft-in");
+  spreadEl.classList.remove("is-soft-out");
+  void spreadEl.offsetWidth;
+  spreadEl.classList.add("is-soft-in");
+  await wait(320);
+  spreadEl.classList.remove("is-soft-in");
   cleanupTurn();
-  playSettle(SPREADS[state.index]);
 }
 
 async function animateTurn(delta) {
@@ -260,9 +255,10 @@ async function animateTurn(delta) {
   if (reducedMotion()) {
     state.index += delta;
     render();
-    playSettle(SPREADS[state.index]);
     return;
   }
+
+  await ensureSpreadDecoded(to);
 
   if (needsSoft) {
     await softCrossfade(delta);
@@ -272,7 +268,6 @@ async function animateTurn(delta) {
   if (!peelEl || peelEl.hidden || frontPage == null) {
     state.index += delta;
     render();
-    playSettle(SPREADS[state.index]);
     return;
   }
 
@@ -283,38 +278,39 @@ async function animateTurn(delta) {
   back.src = leafSrc(backPage);
   back.style.visibility = "visible";
   flipBack.classList.remove("is-paper");
+  await Promise.all([
+    front.decode ? front.decode().catch(() => {}) : null,
+    back.decode ? back.decode().catch(() => {}) : null,
+  ]);
 
   flipper.classList.remove("is-flipping", "is-active", "dir-next", "dir-prev");
   resetFlipperPlacement(flipper);
   placeFlipper(flipper, peelEl, goingNext);
+
+  // The page revealed underneath the leaf is the destination's same side.
+  const underId = goingNext ? "img-right" : "img-left";
+  const underPage = goingNext ? to.right : to.left;
+  $(underId).src = pageSrc(underPage);
+
   void flipper.offsetWidth;
-
   flipper.classList.add("is-active", goingNext ? "dir-next" : "dir-prev");
-  stage.classList.add(goingNext ? "is-turning-next" : "is-turning-prev");
-
-  // Hide only the page being peeled so the leaf is the sole face.
-  peelEl.style.visibility = "hidden";
-
   flipper.classList.add("is-flipping");
 
-  // Mid-turn: swap base spread while the leaf is edge-on.
-  await wait(TURN_MS * 0.48);
+  await new Promise((resolve) => {
+    const done = () => {
+      flipper.removeEventListener("animationend", done);
+      resolve();
+    };
+    flipper.addEventListener("animationend", done);
+    setTimeout(done, TURN_MS + 120);
+  });
+
+  // Leaf has landed: commit the full spread (all images already decoded),
+  // then remove the leaf on the next frame so there is no gap.
   state.index += delta;
   render();
-
-  // Second half: leaf covers the destination side (left when going next).
-  if (goingNext) {
-    $("page-left").style.visibility = "hidden";
-    $("page-right").style.visibility = "";
-  } else {
-    $("page-right").style.visibility = "hidden";
-    $("page-left").style.visibility = "";
-  }
-
-  await wait(TURN_MS * 0.52);
-
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   cleanupTurn();
-  playSettle(SPREADS[state.index]);
 }
 
 async function go(delta) {
@@ -340,15 +336,11 @@ async function go(delta) {
 }
 
 function preloadNeighbors() {
-  for (const offset of [-1, 1, 2]) {
+  for (const offset of [1, -1, 2]) {
     const i = state.index + offset;
     if (i < 0 || i >= SPREADS.length) continue;
-    const { left, right } = SPREADS[i];
-    for (const n of [left, right]) {
-      if (n == null || n === "blank") continue;
-      const img = new Image();
-      img.src = pageSrc(n);
-    }
+    ensureDecoded(SPREADS[i].left);
+    ensureDecoded(SPREADS[i].right);
   }
 }
 
@@ -365,18 +357,6 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     go(1);
   }
-});
-
-["page-left", "page-right"].forEach((id) => {
-  $(id).addEventListener("animationend", (event) => {
-    if (
-      event.animationName === "pageSettleRise" ||
-      event.animationName === "pageSettleZoom" ||
-      event.animationName === "settleVignette"
-    ) {
-      clearSettle($(id));
-    }
-  });
 });
 
 render();

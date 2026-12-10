@@ -12,9 +12,9 @@
   --gutter: #e5d0bc;
   --shadow: 0 22px 48px rgba(110, 58, 42, 0.18);
   --page-shadow: 0 10px 28px rgba(90, 45, 32, 0.12);
-  --turn-ms: 420ms;
+  --turn-ms: 680ms;
   --settle-ms: 520ms;
-  --turn-ease: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --turn-ease: cubic-bezier(0.45, 0, 0.2, 1);
   --settle-ease: cubic-bezier(0.22, 0.7, 0.28, 1);
 }
 
@@ -22,16 +22,20 @@
   box-sizing: border-box;
 }
 
-html,
+html {
+  min-height: 100%;
+  background-color: #f6ece2;
+}
+
 body {
   margin: 0;
-  min-height: 100%;
+  min-height: 100vh;
+  /* One calm, warm backdrop that never seams or repeats while scrolling. */
   background:
-    radial-gradient(ellipse 90% 55% at 50% -8%, #fff4ea 0%, transparent 55%),
-    radial-gradient(circle at 12% 88%, rgba(232, 160, 176, 0.2), transparent 42%),
-    radial-gradient(circle at 88% 78%, rgba(122, 154, 92, 0.14), transparent 40%),
-    radial-gradient(circle at 70% 18%, rgba(184, 92, 74, 0.08), transparent 35%),
-    linear-gradient(165deg, var(--desk-top) 0%, var(--desk) 48%, var(--desk-deep) 100%);
+    radial-gradient(ellipse 120% 80% at 50% 0%, #fdf6ef 0%, rgba(253, 246, 239, 0) 70%),
+    linear-gradient(180deg, #f8efe6 0%, #f1e3d6 100%);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--ink);
   font-family: "Source Serif 4", "Iowan Old Style", Palatino, Georgia, serif;
 }
@@ -109,7 +113,6 @@ body {
   border-radius: 10px;
   overflow: visible;
   transform-origin: center center;
-  transition: transform var(--turn-ms) var(--turn-ease), filter var(--turn-ms) ease;
 }
 
 /* Soft open/close owns transform — don't let the turn transition fight it. */
@@ -208,53 +211,23 @@ body {
     inset 12px 0 18px -14px rgba(90, 45, 32, 0.2);
 }
 
-/* Soft book settle while a leaf turns */
-.book-stage.is-turning-next .spread-base,
-.book-stage.is-turning-prev .spread-base {
-  filter: brightness(0.97);
-}
-
-.book-stage.is-turning-next .spread-base {
-  transform: rotateY(-4deg) scale(0.992);
-}
-
-.book-stage.is-turning-prev .spread-base {
-  transform: rotateY(4deg) scale(0.992);
-}
-
 /* Cover / Proverbs soft open (no hollow hinged leaf) */
 .spread-base.is-soft-out {
-  animation: softOut 220ms var(--settle-ease) forwards;
+  animation: softOut 200ms ease-in forwards;
 }
 
 .spread-base.is-soft-in {
-  animation: softIn 280ms var(--settle-ease) both;
+  animation: softIn 320ms ease-out both;
 }
 
 @keyframes softOut {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-    filter: brightness(1);
-  }
-  100% {
-    opacity: 0.2;
-    transform: scale(0.985) rotateY(-6deg);
-    filter: brightness(0.96);
-  }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes softIn {
-  0% {
-    opacity: 0.28;
-    transform: scale(0.985) translateY(10px);
-    filter: brightness(0.97);
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* 3D hinged leaf */
@@ -268,6 +241,7 @@ body {
   visibility: hidden;
   transform-style: preserve-3d;
   transform-origin: left center;
+  will-change: transform;
 }
 
 .flipper.is-active {
@@ -350,31 +324,13 @@ body {
 }
 
 @keyframes flipNext {
-  0% {
-    transform: rotateY(0deg);
-    filter: brightness(1);
-  }
-  45% {
-    filter: brightness(0.96);
-  }
-  100% {
-    transform: rotateY(-180deg);
-    filter: brightness(1);
-  }
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(-180deg); }
 }
 
 @keyframes flipPrev {
-  0% {
-    transform: rotateY(0deg);
-    filter: brightness(1);
-  }
-  45% {
-    filter: brightness(0.96);
-  }
-  100% {
-    transform: rotateY(180deg);
-    filter: brightness(1);
-  }
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(180deg); }
 }
 
 /* Soft curl shadow on the turning edge */
@@ -403,76 +359,6 @@ body {
   }
   100% {
     opacity: 0.2;
-  }
-}
-
-/* After a turn settles: stronger rise for text panels, gentle zoom for art.
-   Pages are full-page rasters — cannot animate individual words inside a PNG. */
-.page.is-settling img {
-  transform-origin: center center;
-  will-change: transform, opacity, filter;
-}
-
-.page.is-settling.settle-rise img {
-  animation: pageSettleRise var(--settle-ms) var(--settle-ease) both;
-}
-
-.page.is-settling.settle-zoom img {
-  animation: pageSettleZoom calc(var(--settle-ms) - 40ms) var(--settle-ease) both;
-}
-
-.page.is-settling::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: radial-gradient(
-    ellipse at center,
-    transparent 48%,
-    rgba(90, 45, 32, 0.08) 100%
-  );
-  opacity: 0;
-  animation: settleVignette var(--settle-ms) var(--settle-ease) both;
-}
-
-@keyframes pageSettleRise {
-  0% {
-    opacity: 0.28;
-    transform: translateY(16px);
-    filter: blur(0.55px);
-  }
-  58% {
-    opacity: 0.92;
-    transform: translateY(3px);
-    filter: blur(0.12px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-    filter: none;
-  }
-}
-
-@keyframes pageSettleZoom {
-  0% {
-    opacity: 0.55;
-    transform: scale(0.975);
-    filter: saturate(0.93);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-    filter: none;
-  }
-}
-
-@keyframes settleVignette {
-  0% {
-    opacity: 0.62;
-  }
-  100% {
-    opacity: 0;
   }
 }
 
@@ -638,8 +524,7 @@ body {
   .flipper,
   .flipper.dir-next.is-flipping,
   .flipper.dir-prev.is-flipping,
-  .page.is-settling img,
-  .page.is-settling::after {
+  .flip-face::after {
     animation: none !important;
     transition: none !important;
     filter: none !important;
