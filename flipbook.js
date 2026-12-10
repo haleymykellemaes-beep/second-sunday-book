@@ -217,6 +217,12 @@ async function softCrossfade(delta) {
 
   state.index += delta;
   render();
+  await Promise.all(
+    ["img-left", "img-right"].map((id) => {
+      const im = $(id);
+      return im.src && im.decode ? im.decode().catch(() => {}) : null;
+    })
+  );
   unlockStageHeight();
   const afterH = stage.getBoundingClientRect().height;
   lockStageHeight(Math.max(beforeH, afterH));
@@ -290,14 +296,23 @@ async function animateTurn(delta) {
   // The page revealed underneath the leaf is the destination's same side.
   const underId = goingNext ? "img-right" : "img-left";
   const underPage = goingNext ? to.right : to.left;
-  $(underId).src = pageSrc(underPage);
+  const underImg = $(underId);
+  underImg.src = pageSrc(underPage);
+  if (underImg.decode) await underImg.decode().catch(() => {});
+
+  // The side the leaf lands on: swap it while the leaf covers it, so it is
+  // already showing the new page (fully decoded) before the leaf goes away.
+  const landId = goingNext ? "img-left" : "img-right";
+  const landPage = goingNext ? to.left : to.right;
+  const landImg = $(landId);
 
   void flipper.offsetWidth;
   flipper.classList.add("is-active", goingNext ? "dir-next" : "dir-prev");
   flipper.classList.add("is-flipping");
 
-  await new Promise((resolve) => {
-    const done = () => {
+  const landed = new Promise((resolve) => {
+    const done = (e) => {
+      if (e && e.target !== flipper) return; // ignore the shade's animationend
       flipper.removeEventListener("animationend", done);
       resolve();
     };
@@ -305,11 +320,22 @@ async function animateTurn(delta) {
     setTimeout(done, TURN_MS + 120);
   });
 
-  // Leaf has landed: commit the full spread (all images already decoded),
-  // then remove the leaf on the next frame so there is no gap.
+  // Past halfway the leaf is over the landing side — swap it now.
+  await wait(TURN_MS * 0.55);
+  let landReady = Promise.resolve();
+  if (landPage != null && landPage !== "blank") {
+    landImg.src = pageSrc(landPage);
+    landImg.alt = `Page ${landPage}`;
+    landReady = landImg.decode ? landImg.decode().catch(() => {}) : landReady;
+  }
+
+  await Promise.all([landed, landReady]);
+  // Let the browser paint the swapped page under the leaf before removing it.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
   state.index += delta;
   render();
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await new Promise((r) => requestAnimationFrame(r));
   cleanupTurn();
 }
 
