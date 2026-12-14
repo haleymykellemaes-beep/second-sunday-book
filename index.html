@@ -111,6 +111,8 @@ h1 {
 .single .half.left { display: none; }
 .single .half.right { left: 0; width: 100%; }
 .half.empty { visibility: hidden; }
+.half img { position: absolute; inset: 0; }
+.half img:not(.on) { visibility: hidden; }
 .book img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; -webkit-user-drag: none; }
 /* the gutter: pages curve down into the spine */
 .half::after, .face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
@@ -118,19 +120,19 @@ h1 {
 .half.right::after, .face.front::after { background: linear-gradient(90deg, rgba(0,0,0,.24), rgba(0,0,0,.07) 3%, transparent 9%); }
 
 /* the page being turned: a leaf with a front and a back, hinged at the spine */
-.leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; display: none; z-index: 2;
+.leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; visibility: hidden; pointer-events: none; z-index: 2; will-change: transform;
   transform-origin: left center; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
 .single .leaf { left: 0; width: 100%; }
 .face { position: absolute; inset: 0; background: var(--paper); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .face.front { border-radius: 2px 8px 8px 2px; }
 .face.back { transform: rotateY(180deg); border-radius: 8px 2px 2px 8px; }
 .face .shade { position: absolute; inset: 0; border-radius: inherit; background: rgba(40,10,20,.35); opacity: 0; }
-.leaf.fwd  { display: block; animation: flipFwd .8s cubic-bezier(.45,.05,.35,1) forwards; }
-.leaf.bwd  { display: block; animation: flipBwd .8s cubic-bezier(.45,.05,.35,1) forwards; }
+.leaf.fwd  { visibility: visible; animation: flipFwd .8s cubic-bezier(.45,.05,.35,1) forwards; }
+.leaf.bwd  { visibility: visible; animation: flipBwd .8s cubic-bezier(.45,.05,.35,1) forwards; }
 .leaf.fwd .front .shade, .leaf.bwd .back .shade { animation: dim .8s ease-in forwards; }
 .leaf.fwd .back .shade, .leaf.bwd .front .shade { animation: undim .8s ease-out forwards; }
-.leaf.sfwd { display: block; animation: liftOut .7s cubic-bezier(.45,.05,.35,1) forwards; }
-.leaf.sbwd { display: block; animation: liftIn .7s cubic-bezier(.2,.65,.3,1) forwards; }
+.leaf.sfwd { visibility: visible; animation: liftOut .7s cubic-bezier(.45,.05,.35,1) forwards; }
+.leaf.sbwd { visibility: visible; animation: liftIn .7s cubic-bezier(.2,.65,.3,1) forwards; }
 .leaf.sfwd .front .shade { animation: dim .7s ease-in forwards; }
 .leaf.sbwd .front .shade { animation: undim .7s ease-out forwards; }
 @keyframes flipFwd { from { transform: perspective(3000px) rotateY(0deg); } to { transform: perspective(3000px) rotateY(-180deg); } }
@@ -246,8 +248,8 @@ footer .verse { font-family: var(--display); font-style: italic; font-size: 16px
     <div class="book-row">
       <button class="arrow" id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="book closed" id="book" role="img" aria-roledescription="book" aria-label="Cover">
-        <div class="half left empty" id="leftHalf"><img id="leftImg" alt="" draggable="false"></div>
-        <div class="half right" id="rightHalf"><img id="rightImg" src="pages/01.jpg" alt="Cover of Second Sunday at Grammie's" draggable="false"></div>
+        <div class="half left empty" id="leftHalf"><img class="on" alt="" draggable="false"><img alt="" draggable="false"></div>
+        <div class="half right" id="rightHalf"><img class="on" src="pages/01.jpg" alt="Cover of Second Sunday at Grammie's" draggable="false"><img alt="" draggable="false"></div>
         <div class="leaf" id="leaf">
           <div class="face front"><img id="leafFront" alt="" draggable="false"><div class="shade"></div></div>
           <div class="face back"><img id="leafBack" alt="" draggable="false"><div class="shade"></div></div>
@@ -306,7 +308,6 @@ const GALLERY = [];
 
 const book = document.getElementById("book"), leaf = document.getElementById("leaf");
 const leftHalf = document.getElementById("leftHalf"), rightHalf = document.getElementById("rightHalf");
-const leftImg = document.getElementById("leftImg"), rightImg = document.getElementById("rightImg");
 const leafFront = document.getElementById("leafFront"), leafBack = document.getElementById("leafBack");
 const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next");
 const count = document.getElementById("count"), restart = document.getElementById("restart");
@@ -326,10 +327,27 @@ let spread = wantsSpread(), VIEWS = buildViews(spread), cur = 0, busy = false, o
 const cache = {};
 function preload(view) { (VIEWS[view] || []).forEach(p => { if (p !== null && !cache[p]) { const im = new Image(); im.src = src(p); cache[p] = im; } }); }
 
-function setPage(half, img, p) {
-  if (p === null) { half.classList.add("empty"); img.removeAttribute("src"); }
-  else { half.classList.remove("empty"); img.src = src(p); }
+/* Each half holds two images. A new page is loaded and decoded into the hidden one first,
+   then the two swap in a single frame, so a page is never blank while it loads (no flicker). */
+const decoded = img => (img.decode ? img.decode() : Promise.resolve()).catch(() => {});
+const staged = new Map();
+function stage(half, p) {
+  const [a, b] = half.querySelectorAll("img");
+  const idle = a.classList.contains("on") ? b : a;
+  staged.set(half, { idle, p });
+  if (p === null) return Promise.resolve();
+  if (idle.getAttribute("src") !== src(p)) idle.src = src(p);
+  return decoded(idle);
 }
+function commit(half) {
+  const s = staged.get(half); if (!s) return;
+  staged.delete(half);
+  if (s.p === null) { half.classList.add("empty"); return; }
+  half.querySelectorAll("img").forEach(im => im.classList.toggle("on", im === s.idle));
+  half.classList.remove("empty");
+}
+function loadLeaf(img, p) { if (img.getAttribute("src") !== src(p)) img.src = src(p); return decoded(img); }
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
 function labelOf(view) {
   const ps = VIEWS[view].filter(p => p > 0);
   if (ps.length === 1 && ps[0] === 1) return "Cover";
@@ -346,37 +364,46 @@ function paint() {
   [cur + 1, cur + 2, cur - 1].forEach(preload);
   try { localStorage.setItem("ss-pg", String(firstPage(cur))); } catch (e) {}
 }
-function show(view) { cur = view; setPage(leftHalf, leftImg, VIEWS[view][0]); setPage(rightHalf, rightImg, VIEWS[view][1]); paint(); }
+async function show(view) {
+  cur = view; paint();
+  await Promise.all([stage(leftHalf, VIEWS[view][0]), stage(rightHalf, VIEWS[view][1])]);
+  commit(leftHalf); commit(rightHalf);
+}
 
-function go(i, animate = true) {
+async function go(i, animate = true) {
   if (busy || i < 0 || i >= VIEWS.length || i === cur) return;
   if (!animate || reduceMotion.matches) { show(i); return; }
   const [aL, aR] = VIEWS[cur], [bL, bR] = VIEWS[i], fwd = i > cur;
   busy = true;
-  if (spread) {
-    if (fwd) {
-      // the right-hand page lifts and turns over, its back becoming the new left page
-      leafFront.src = src(aR); leafBack.src = src(bL);
-      setPage(rightHalf, rightImg, bR);
-      onDone = () => setPage(leftHalf, leftImg, bL);
-      leaf.className = "leaf fwd";
-    } else {
-      // the left-hand page turns back over to the right
-      leafBack.src = src(aL); leafFront.src = src(bR);
-      setPage(leftHalf, leftImg, bL);
-      onDone = () => setPage(rightHalf, rightImg, bR);
-      leaf.className = "leaf bwd";
-    }
+  let under, after, cls;
+  if (spread && fwd) {
+    // the right-hand page lifts and turns over; its back becomes the new left page
+    await Promise.all([loadLeaf(leafFront, aR), loadLeaf(leafBack, bL), stage(rightHalf, bR), stage(leftHalf, bL)]);
+    under = rightHalf; after = leftHalf; cls = "fwd";
+  } else if (spread) {
+    // the left-hand page turns back over to the right
+    await Promise.all([loadLeaf(leafBack, aL), loadLeaf(leafFront, bR), stage(leftHalf, bL), stage(rightHalf, bR)]);
+    under = leftHalf; after = rightHalf; cls = "bwd";
+  } else if (fwd) {
+    await Promise.all([loadLeaf(leafFront, aR), stage(rightHalf, bR)]);
+    under = rightHalf; after = null; cls = "sfwd";
   } else {
-    if (fwd) { leafFront.src = src(aR); setPage(rightHalf, rightImg, bR); onDone = null; leaf.className = "leaf sfwd"; }
-    else { leafFront.src = src(bR); onDone = () => setPage(rightHalf, rightImg, bR); leaf.className = "leaf sbwd"; }
+    await Promise.all([loadLeaf(leafFront, bR), stage(rightHalf, bR)]);
+    under = null; after = rightHalf; cls = "sbwd";
   }
+  leaf.className = "leaf " + cls;          // the leaf now covers the old page exactly
   cur = i; paint();
+  await nextFrame();
+  if (under) commit(under);                // swap the page underneath while it is hidden
+  onDone = async () => {
+    if (after) commit(after);
+    await nextFrame();                     // let the new page paint before the leaf goes away
+    leaf.className = "leaf"; busy = false;
+  };
 }
 leaf.addEventListener("animationend", e => {
-  if (e.target !== leaf) return;
-  if (onDone) onDone();
-  onDone = null; leaf.className = "leaf"; busy = false;
+  if (e.target !== leaf || !onDone) return;
+  const done = onDone; onDone = null; done();
 });
 
 prevBtn.addEventListener("click", () => go(cur - 1));
