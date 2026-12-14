@@ -102,6 +102,7 @@ h1 {
   cursor: pointer;
 }
 .book.closed { transform: translateX(-25%); }
+.book.closed-back { transform: translateX(25%); }
 .book.single {
   width: min(100%, 1000px, calc((100vh - 230px) * var(--ratio)));
   width: min(100%, 1000px, calc((100dvh - 230px) * var(--ratio)));
@@ -321,7 +322,12 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const wantsSpread = () => innerWidth >= 700 && innerWidth > innerHeight * 1.05;
 function buildViews(spread) {
   const v = [];
-  if (spread) { v.push([null, 1]); for (let p = 2; p <= TOTAL; p += 2) v.push([p === 2 ? 0 : p - 1, p]); }
+  if (spread) {
+    // front cover alone, [inside cover | 2], [3 | 4] ... [31 | 32], [33 | inside back cover], back cover alone
+    v.push([null, 1], [0, 2]);
+    for (let p = 3; p < TOTAL - 1; p += 2) v.push([p, p + 1]);
+    v.push([TOTAL - 1, 0], [TOTAL, null]);
+  }
   else for (let p = 1; p <= TOTAL; p++) v.push([null, p]);
   return v;
 }
@@ -356,11 +362,13 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
 function labelOf(view) {
   const ps = VIEWS[view].filter(p => p > 0);
   if (ps.length === 1 && ps[0] === 1) return "Cover";
+  if (ps.length === 1 && ps[0] === TOTAL) return "Back cover";
   return ps.length === 1 ? `Page ${ps[0]} of ${TOTAL}` : `Pages ${ps[0]}–${ps[1]} of ${TOTAL}`;
 }
 function paint() {
   book.classList.toggle("single", !spread);
   book.classList.toggle("closed", spread && VIEWS[cur][0] === null);
+  book.classList.toggle("closed-back", spread && VIEWS[cur][1] === null);
   count.textContent = labelOf(cur);
   book.setAttribute("aria-label", labelOf(cur));
   prevBtn.disabled = cur === 0;
