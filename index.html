@@ -162,6 +162,9 @@ h1 {
   border: 1px solid var(--rule); border-radius: 999px; padding: 8px 15px; cursor: pointer;
 }
 .pill svg { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+.pill.on { border-color: var(--berry); color: var(--berry); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blossom) 35%, transparent); }
+.pill.on svg { animation: talk 1.2s ease-in-out infinite; }
+@keyframes talk { 50% { transform: scale(1.15); } }
 .pill.primary { background: var(--berry); color: var(--paper); border-color: var(--berry); }
 .hint { font-size: 13.5px; color: var(--ink-soft); text-align: center; margin: 0; }
 
@@ -235,7 +238,7 @@ footer .verse { font-family: var(--display); font-style: italic; font-size: 16px
   .pill { padding: 5px 12px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .leaf, .leaf .shade, .rotate svg { animation: none !important; }
+  .leaf, .leaf .shade, .rotate svg, .pill.on svg { animation: none !important; }
   .book { transition: none; }
   .photo, .photo:hover { transition: none; }
 }
@@ -266,6 +269,7 @@ footer .verse { font-family: var(--display); font-style: italic; font-size: 16px
     <div class="controls">
       <span class="count" id="count" aria-live="polite">Cover</span>
       <button class="pill" id="restart" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Back to the start</button>
+      <button class="pill" id="readBtn" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>Read to me</span></button>
       <button class="pill primary" id="fsBtn">Full screen</button>
     </div>
     <p class="hint"><span class="desk">Click the page or use the arrow keys to turn it.</span><span class="touch">Swipe or tap the edge of the page to turn it.</span></p>
@@ -376,6 +380,7 @@ function paint() {
   restart.hidden = cur === 0;
   [cur + 1, cur + 2, cur - 1].forEach(preload);
   try { localStorage.setItem("ss-pg", String(firstPage(cur))); } catch (e) {}
+  if (typeof onPageChanged === "function") onPageChanged();
 }
 async function show(view) {
   cur = view; paint();
@@ -422,6 +427,104 @@ leaf.addEventListener("animationend", e => {
 prevBtn.addEventListener("click", () => go(cur - 1));
 nextBtn.addEventListener("click", () => go(cur + 1));
 restart.addEventListener("click", () => go(0, false));
+
+/* ---------- Read to me ----------
+   Reads each spread aloud with the device's own voice, then turns the page by itself.
+   The words below are the book's, written the way they should sound (one line per breath). */
+const SAY = {
+  1: "Second Sunday at Grammie's.\nThe little house with a big heart.",
+  2: "Proverbs, chapter 24, verses 3 and 4.\nBy wisdom a house is built,\nand through understanding it is established;\nthrough knowledge its rooms are filled with rare and beautiful treasures.",
+  3: "To Grammie.\nLove, Haley. Grandchild number 14.\nChristmas, 2026.",
+  6: "Yes! The day was finally here!\nThe one that comes twelve times a year!\nNo presents to open, no candles to blow,\njust all of my favorite people,\nevery face that I know!",
+  7: "\"Are we there yet? Are we there yet? I can't wait to play!\"\n\"Just one more minute... Look, we're taking the twisty way!\"",
+  9: "I know those trees,\nI know that door.\nIt's the little brick house that I absolutely adore!",
+  10: "I ran up the stairs and I hugged her so tight!\n\"Grammie, I missed you!\"\nShe laughed with delight.",
+  11: "\"Welcome to Second Sunday!\"\nShe swung the door open wide.\n\"There's pie on the table and a place by my side!\"",
+  12: "Then out past the flowers and the cobblestone way,\nwe skated, shot hoops and had room to play.",
+  13: "We raced the pink Jeep as fast as could be,\nand reached the top of the world in the crabapple tree.",
+  14: "\"I bet you can't climb it!\"\nI dared Logie Bear.\nWell, guess what?\nHe could, and he made it way up there!",
+  15: "Down came our Logie in one ladder scoot.\nGrammie just laughed, \"Now wasn't that a hoot!\"",
+  16: "But the best spot of all, we all knew very well,\nwas the one and only Jess Mal Hotel!\nJessah and Mallory ran it with care,\nwith Jess Mal signs hung up everywhere.\nMy cousins and I would check in for a stay,\nwith five-star service and nothing to pay!",
+  17: "If in our playing, somebody got mad,\nor a cousin got fussy and feelings turned sad,",
+  18: "we'd remember what Grammie had taught us to do,\nso we'd shake hands and say:\n\"May the peace of the Lord be with you!\"",
+  19: "When the games wound down, we ran back inside,\ntummies a-rumbling, arms open wide.",
+  20: "Grammie's kitchen was the best restaurant in town,\nevery seat filled, and love passed around.\nAnd no matter how many more plates were laid,\nthere was always enough of what Grammie made!",
+  21: "At that table, she taught us to love as Jesus would,\nto be kind to each other and share what we could.\nTo us they were lessons, soft, simple, and true,\nbut watching her live them, we learned something new.\nThey weren't just words for a Sunday or two.\nIt was the way Grammie lived all year through.",
+  22: "We laughed and we cried in that little brick place,\nthen joined hand in hand when we came to say grace.",
+  23: "But one by one, we grew up, scattered and spread,\nand Second Sundays grew quiet, with empty seats instead.\nI'd think of that table, the noise, and the pie,\nand that wooden clock ticking as the years flew by.",
+  24: "From Arizona to Texas, I went state to state,\nwith new roads, new rooms, and a much fuller plate.\nBut still, no matter how far or how long I would roam,\neighty-five oh three always felt just like home.",
+  25: "Then at last I came back after so long away,\nand I woke up one morning... it was Second Sunday!\nI didn't need a map and I didn't need a guide.\nI took the twisty way, and I smiled the whole ride.",
+  26: "I know those trees. I know that door.\nIt's the little brick house I still totally adore!\nThe door creaked open, and wouldn't you know?\nIt smelled like home cookin' from long, long ago!",
+  27: "A new crew of cousins ran out to play,\nup to the top of the world, the very same way.\nThen Grammie hugged me and said, \"Sit right here.\"\nMy seat had been saved for me, year after year.",
+  28: "In a family this big, it's so easy to drift,\nbut Grammie gave us the most wonderful gift.\nShe set a pretty table and baked us a pie,\nand gave us a reason to keep coming by.",
+  29: "So Grammie,\nI've gathered these memories for you,\nfrom the crabapple tree to the whole crazy crew.\nThrough all of these years and the miles we'd travel,\nyou held us together and never let us unravel.",
+  31: "Thank you for showing us the love Jesus would show,\nand I love you more than you'll ever know.",
+  32: "This is the day the Lord has made;\nrejoice and be glad in it.\nPsalms 118, verse 24.",
+  33: "Merry Christmas, 2026."
+};
+const readBtn = document.getElementById("readBtn");
+const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+let voice = null, reading = false, readToken = 0, readTimer = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
+  const liked = [/\bAva\b/i, /Samantha/i, /Allison/i, /Susan/i, /Natural/i, /Google US English/i, /Karen/i, /Serena/i];
+  for (const r of liked) { const v = vs.find(v => r.test(v.name) && /US/i.test(v.lang)) || vs.find(v => r.test(v.name)); if (v) return v; }
+  return vs.find(v => /US/i.test(v.lang)) || vs[0] || null;
+}
+function setReadBtn() {
+  readBtn.classList.toggle("on", reading);
+  readBtn.lastChild.textContent = reading ? "Stop reading" : "Read to me";
+  readBtn.setAttribute("aria-pressed", String(reading));
+}
+function stopReading() {
+  reading = false; readToken++; clearTimeout(readTimer);
+  if (canSpeak) speechSynthesis.cancel();
+  setReadBtn();
+}
+function readView() {
+  const token = ++readToken;
+  clearTimeout(readTimer); speechSynthesis.cancel();
+  const lines = VIEWS[cur].filter(p => p > 0).flatMap(p => (SAY[p] || "").split("\n")).map(s => s.trim()).filter(Boolean);
+  let k = 0;
+  const next = () => {
+    if (token !== readToken) return;
+    if (k >= lines.length) {
+      // a moment to look at the pictures, then turn the page (photo pages get a little longer)
+      readTimer = setTimeout(() => {
+        if (token !== readToken) return;
+        if (cur >= VIEWS.length - 1) stopReading(); else go(cur + 1);
+      }, lines.length ? 1500 : 3500);
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(lines[k++]);
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : "en-US"; u.rate = 0.9; u.pitch = 1.05;
+    u.onend = () => { if (token === readToken) readTimer = setTimeout(next, 280); };
+    u.onerror = u.onend;
+    speechSynthesis.speak(u);
+  };
+  next();
+}
+function onPageChanged() {
+  if (!reading) return;
+  // wait for the page turn to finish, then read the new pages
+  readToken++; clearTimeout(readTimer); speechSynthesis.cancel();
+  readTimer = setTimeout(readView, 950);
+}
+if (canSpeak) {
+  readBtn.hidden = false;
+  voice = pickVoice();
+  speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", () => { voice = pickVoice(); });
+  readBtn.addEventListener("click", () => {
+    if (reading) { stopReading(); return; }
+    if (!voice) voice = pickVoice();
+    reading = true; setReadBtn();
+    if (cur === VIEWS.length - 1) { go(0, false); }
+    readView();                       // must start inside the tap, or phones stay silent
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && reading) stopReading(); });
+}
+
 
 /* tap or swipe the page */
 let downX = null, downY = null;
