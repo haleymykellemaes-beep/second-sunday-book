@@ -205,7 +205,7 @@ h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weig
 }
 .photo span { display: block; margin-top: 6px; font-family: var(--hand); font-weight: 600; font-size: 19px; line-height: 1.1; text-align: center; color: #3a3044; }
 .photo { background: var(--ivory); }
-.gallery-head .gallery-sub { margin: 6px auto 0; max-width: 46ch; color: var(--ink-soft); font-size: clamp(15px, 2vw, 17px); }
+.gallery-head .gallery-sub { margin: 6px auto 0; max-width: 64ch; color: var(--ink-soft); font-size: clamp(15px, 2vw, 17px); }
 
 /* the four collections, each a little pile of snapshots */
 .albums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(22px, 4vw, 44px) clamp(12px, 4vw, 44px); max-width: 820px; margin: 18px auto 0; }
@@ -241,7 +241,7 @@ h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weig
 .polaroid.dragging { transition: none; cursor: grabbing; }
 .polaroid { width: max-content; }
 .polaroid img { max-width: none; display: block; background: #e9e3d6; pointer-events: none; -webkit-user-drag: none; }
-.polaroid figcaption { min-height: 60px; display: flex; align-items: center; justify-content: center; padding: 8px 8px 12px;
+.polaroid figcaption { min-height: 46px; display: flex; align-items: center; justify-content: center; padding: 8px 8px 12px;
   font-family: var(--hand); font-weight: 600; font-size: 26px; line-height: 1.05; color: #3a3044; text-align: center; }
 .stack-arrow { width: 50px; height: 50px; border-radius: 999px; border: 0; background: #fff; color: var(--berry); font: 800 28px/1 var(--body); box-shadow: var(--shadow); cursor: pointer; }
 .stack-arrow:hover { transform: scale(1.06); }
@@ -253,7 +253,7 @@ h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weig
   .stack-arrow { display: none; }
   .touch-only { display: inline; }
 }
-@media (max-width: 600px) { .polaroid { padding: 10px 10px 0; } .polaroid figcaption { font-size: 23px; min-height: 52px; } }
+@media (max-width: 600px) { .polaroid { padding: 10px 10px 0; } .polaroid figcaption { min-height: 36px; } }
 #grid { margin-top: 26px; }
 @media (prefers-reduced-motion: reduce) { .polaroid, .mini .pf { transition: none; } }
 .lightbox {
@@ -756,7 +756,7 @@ function openLightbox(seq, pos, from) {
   lbSeq = seq; lbPos = pos; lbReturn = from;
   const p = GALLERY[seq[pos]];
   lbImg.src = p.src; lbImg.alt = p.caption || "Family photo";
-  lbCap.textContent = p.caption || "";
+  lbCap.textContent = "";
   lightbox.hidden = false; document.body.style.overflow = "hidden";
   document.getElementById("lbClose").focus();
 }
@@ -795,7 +795,7 @@ if (GALLERY.length) (() => {
       f.appendChild(im); mini.appendChild(f);
     });
     b.append(mini);
-    [["album-title", a.title], ["album-sub", a.sub], ["album-count", `${a.list.length} photos`]].forEach(([c, t]) => {
+    [["album-title", a.title], ["album-sub", a.sub]].forEach(([c, t]) => {
       const x = document.createElement("span"); x.className = c; x.textContent = t; b.appendChild(x);
     });
     b.addEventListener("click", () => openAlbum(a, b));
@@ -829,7 +829,7 @@ if (GALLERY.length) (() => {
     el.dataset.gi = gi;
     if (el.firstChild.getAttribute("src") !== p.src) el.firstChild.src = p.src;
     el.firstChild.alt = p.caption || "Family photo";
-    el.lastChild.textContent = p.caption || "";
+    el.lastChild.textContent = "";
     fit(el);
   }
   const pose = (d, gi) => `translate(-50%, -50%) translate(${d * 8}px, ${d * 6}px) rotate(${(d ? 1.2 : 0.45) * tilt(gi)}deg) scale(${1 - d * 0.03})`;
@@ -848,7 +848,7 @@ if (GALLERY.length) (() => {
     update();
   }
   function update() {
-    stCount.textContent = `${pos + 1} of ${list.length}`;
+    
     $("stPrev").hidden = $("stNext").hidden = list.length < 2;
     for (let k = 1; k <= 3; k++) { const im = new Image(); im.src = GALLERY[at(pos + SLOTS - 1 + k)].src; }
   }
@@ -925,14 +925,14 @@ if (GALLERY.length) (() => {
       const im = document.createElement("img"); im.src = thumb(p); im.alt = p.caption || "Family photo"; im.loading = "lazy";
       if (p.w) { im.width = p.w; im.height = p.h; }
       b.appendChild(im);
-      if (p.caption) { const sp = document.createElement("span"); sp.textContent = p.caption; b.appendChild(sp); }
+      
       b.addEventListener("click", () => openLightbox(list, j, b));
       const k = heights.indexOf(Math.min(...heights));
       cols[k].appendChild(b);
       heights[k] += (p.h || 3) / (p.w || 4) + 0.2;
     });
   }
-  function setGridBtn() { gridBtn.textContent = grid.hidden ? `View all ${list.length} photos` : "Hide the grid"; }
+  function setGridBtn() { gridBtn.textContent = grid.hidden ? "View them all" : "Hide the grid"; }
   gridBtn.addEventListener("click", () => {
     grid.hidden = !grid.hidden; setGridBtn();
     if (!grid.hidden) { layoutGrid(true); grid.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
@@ -942,7 +942,7 @@ if (GALLERY.length) (() => {
     openedFrom = from;
     list = a ? a.list : ALL; pos = 0;
     $("albumTitle").textContent = a ? a.title : "Every Photo";
-    $("albumSub").textContent = a ? a.sub : `All ${ALL.length} memories`;
+    $("albumSub").textContent = a ? a.sub : "All the memories";
     albumsEl.hidden = true; albumEl.hidden = false;
     grid.hidden = !!a;
     measure(); build(); setGridBtn();
