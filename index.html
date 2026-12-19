@@ -14,7 +14,7 @@
 <title>Second Sunday at Grammie's</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..900,100;1,9..144,400..700,100&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..900,100;1,9..144,400..700,100&family=Nunito:wght@400;600;700;800&family=Caveat:wght@500;700&display=swap">
 <style>
 /* Layout: a picture book lying on a gingham tablecloth. One page at a time, turned like a real page.
    On a phone, the reader asks to be turned sideways and then fills the screen. Family photos sit below. */
@@ -32,6 +32,8 @@
   --night: #1d141b;
   --shadow: 0 1px 2px rgba(80, 20, 40, .08), 0 18px 40px rgba(80, 20, 40, .18);
   --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --hand: "Caveat", "Bradley Hand", "Segoe Print", cursive;
+  --ivory: #fcf8ef;
   --body: "Nunito", "Segoe UI", system-ui, sans-serif;
   --ratio: 1.2943;          /* the book's pages are US letter, landscape */
 }
@@ -201,14 +203,66 @@ h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weig
   .grid { gap: 10px; }
   .photo { padding: 5px 5px 16px; margin-bottom: 12px; }
 }
-.photo span { display: block; margin-top: 8px; font-family: var(--display); font-style: italic; font-size: 15px; color: #3a3550; }
+.photo span { display: block; margin-top: 6px; font-family: var(--hand); font-weight: 600; font-size: 19px; line-height: 1.1; text-align: center; color: #3a3044; }
+.photo { background: var(--ivory); }
+.gallery-head .gallery-sub { margin: 6px auto 0; max-width: 46ch; color: var(--ink-soft); font-size: clamp(15px, 2vw, 17px); }
+
+/* the four collections, each a little pile of snapshots */
+.albums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(22px, 4vw, 44px) clamp(12px, 4vw, 44px); max-width: 820px; margin: 18px auto 0; }
+.album-card { border: 0; background: none; padding: 0; cursor: pointer; text-align: center; color: inherit; font: inherit; border-radius: 12px; }
+.album-card:focus-visible { outline: 3px solid var(--berry); outline-offset: 6px; }
+.mini { position: relative; display: block; width: 100%; max-width: 340px; aspect-ratio: 1 / .9; margin: 0 auto 12px; }
+.mini .pf { position: absolute; inset: 7% 10% 5%; background: var(--ivory); padding: 5% 5% 16%; border-radius: 2px;
+  box-shadow: 0 8px 22px rgba(60, 20, 40, .16), 0 1px 4px rgba(60, 20, 40, .12); transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+.mini .pf img { display: block; width: 100%; height: 100%; object-fit: cover; background: #e9e3d6; }
+.mini .pf:nth-child(1) { transform: rotate(-6deg) translate(-3%, 2%); }
+.mini .pf:nth-child(2) { transform: rotate(5deg) translate(3%, 1%); }
+.mini .pf:nth-child(3) { transform: rotate(-1.5deg); }
+.album-card:hover .pf:nth-child(1), .album-card:focus-visible .pf:nth-child(1) { transform: rotate(-11deg) translate(-10%, 3%); }
+.album-card:hover .pf:nth-child(2), .album-card:focus-visible .pf:nth-child(2) { transform: rotate(10deg) translate(10%, 2%); }
+.album-card:hover .pf:nth-child(3), .album-card:focus-visible .pf:nth-child(3) { transform: rotate(0deg) translateY(-4%); }
+.album-title { display: block; font-family: var(--display); font-style: italic; font-weight: 800; font-size: clamp(18px, 2.7vw, 25px); color: var(--berry); line-height: 1.15; }
+.album-sub { display: block; margin-top: 3px; color: var(--ink-soft); font-size: clamp(13px, 1.9vw, 16px); }
+.album-count { display: block; margin-top: 2px; font-family: var(--hand); font-weight: 600; font-size: 19px; color: var(--ink-soft); }
+.albums-foot { text-align: center; margin: 26px 0 0; color: var(--ink-soft); }
+
+/* one collection: a shuffling stack of photos */
+.album-bar { display: flex; justify-content: flex-start; max-width: 820px; margin: 0 auto; }
+.album-head { text-align: center; margin: 4px 0 6px; }
+.album-head h3 { margin: 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: clamp(22px, 3.4vw, 30px); color: var(--berry); }
+.album-head p { margin: 2px 0 0; color: var(--ink-soft); }
+.linkbtn { border: 0; background: none; color: var(--berry); font: 800 15px var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px 6px; }
+.stack-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; max-width: 680px; margin: 0 auto; }
+.stack { position: relative; height: 520px; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; }
+.stack:focus-visible { outline: 3px solid var(--berry); outline-offset: 4px; border-radius: 12px; }
+.polaroid { position: absolute; left: 50%; top: 50%; margin: 0; background: var(--ivory); padding: 14px 14px 0; border-radius: 2px;
+  box-shadow: 0 14px 34px rgba(60, 20, 40, .18), 0 2px 6px rgba(60, 20, 40, .12); cursor: grab; will-change: transform;
+  transition: transform .44s cubic-bezier(.2, .7, .2, 1); }
+.polaroid.dragging { transition: none; cursor: grabbing; }
+.polaroid { width: max-content; }
+.polaroid img { max-width: none; display: block; background: #e9e3d6; pointer-events: none; -webkit-user-drag: none; }
+.polaroid figcaption { min-height: 60px; display: flex; align-items: center; justify-content: center; padding: 8px 8px 12px;
+  font-family: var(--hand); font-weight: 600; font-size: 26px; line-height: 1.05; color: #3a3044; text-align: center; }
+.stack-arrow { width: 50px; height: 50px; border-radius: 999px; border: 0; background: #fff; color: var(--berry); font: 800 28px/1 var(--body); box-shadow: var(--shadow); cursor: pointer; }
+.stack-arrow:hover { transform: scale(1.06); }
+.stack-meta { display: flex; justify-content: center; align-items: center; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; color: var(--ink-soft); font-weight: 700; font-size: 14px; }
+.touch-only { display: none; }
+.polaroid figcaption { box-sizing: border-box; }
+@media (hover: none) and (pointer: coarse), (max-width: 600px) {
+  .stack-wrap { grid-template-columns: minmax(0, 1fr); }
+  .stack-arrow { display: none; }
+  .touch-only { display: inline; }
+}
+@media (max-width: 600px) { .polaroid { padding: 10px 10px 0; } .polaroid figcaption { font-size: 23px; min-height: 52px; } }
+#grid { margin-top: 26px; }
+@media (prefers-reduced-motion: reduce) { .polaroid, .mini .pf { transition: none; } }
 .lightbox {
   position: fixed; inset: 0; z-index: 90; background: rgba(20, 12, 18, .92);
   display: grid; place-items: center; padding: 56px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
 }
 .lightbox figure { margin: 0; display: grid; gap: 10px; justify-items: center; }
 .lightbox img { max-width: 100%; max-height: calc(100vh - 140px); border-radius: 4px; }
-.lightbox figcaption { color: #f3e6ec; font-family: var(--display); font-style: italic; font-size: 17px; text-align: center; }
+.lightbox figcaption { color: #f3e6ec; font-family: var(--hand); font-weight: 600; font-size: 26px; text-align: center; }
 .lb-btn { position: absolute; z-index: 1; border: 0; background: rgba(20,12,18,.6); box-shadow: 0 0 0 1px rgba(255,255,255,.25); color: #fff; border-radius: 999px; cursor: pointer; font: 800 14px var(--body); padding: 9px 15px; }
 .lb-close { top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(12px, env(safe-area-inset-right, 0px)); }
 .lb-prev { left: max(10px, env(safe-area-inset-left, 0px)); top: 50%; }
@@ -290,9 +344,24 @@ footer .verse { font-family: var(--display); font-style: italic; font-size: 16px
 
   <section class="gallery wrap" id="gallery" aria-labelledby="galleryTitle" hidden>
     <div class="gallery-head">
-      <h2 id="galleryTitle" class="lead-line">Here are the moments that inspired all of the illustrations for each page:</h2>
+      <h2 id="galleryTitle">The Memories Behind the Story</h2>
+      <p class="gallery-sub">Here are the moments that inspired all of the illustrations for each page.</p>
     </div>
-    <div class="grid" id="grid"></div>
+    <div id="albums">
+      <div class="albums" id="albumGrid"></div>
+      <p class="albums-foot">Tap a collection to explore the memories. <button class="linkbtn" id="allBtn" type="button">Or see every photo</button></p>
+    </div>
+    <div id="album" hidden>
+      <div class="album-bar"><button class="linkbtn" id="albumBack" type="button">‹ All collections</button></div>
+      <div class="album-head"><h3 id="albumTitle"></h3><p id="albumSub"></p></div>
+      <div class="stack-wrap">
+        <button class="stack-arrow" id="stPrev" type="button" aria-label="Previous photo">‹</button>
+        <div class="stack" id="stack" tabindex="0" role="group" aria-roledescription="photo stack" aria-label="Photos. Use the arrow keys to shuffle, Enter to enlarge."></div>
+        <button class="stack-arrow" id="stNext" type="button" aria-label="Next photo">›</button>
+      </div>
+      <div class="stack-meta"><span id="stCount" aria-live="polite"></span><span class="touch-only">Swipe to shuffle · tap to enlarge</span><button class="linkbtn" id="gridBtn" type="button"></button></div>
+      <div class="grid" id="grid" hidden></div>
+    </div>
   </section>
 </main>
 
@@ -329,88 +398,88 @@ const src = p => p === 0 ? "pages/endpaper.jpg" : `pages/${String(p).padStart(2,
    The caption is optional. */
 const GALLERY = [
   // oldest first; the five most recent are last so they sit along the bottom
-  { src: "photos/66.jpg", w: 602, h: 544 },
-  { src: "photos/12.jpg", w: 640, h: 539 },
-  { src: "photos/46.jpg", w: 448, h: 640 },
-  { src: "photos/79.jpg", w: 640, h: 512 },
-  { src: "photos/51.jpg", w: 640, h: 531 },
-  { src: "photos/56.jpg", w: 360, h: 528 },
-  { src: "photos/84.jpg", w: 640, h: 558 },
-  { src: "photos/59.jpg", w: 480, h: 640 },
-  { src: "photos/52.jpg", w: 640, h: 497 },
-  { src: "photos/48.jpg", w: 640, h: 463 },
-  { src: "photos/55.jpg", w: 640, h: 427 },
-  { src: "photos/45.jpg", w: 640, h: 510 },
-  { src: "photos/64.jpg", w: 480, h: 640 },
-  { src: "photos/44.jpg", w: 482, h: 640 },
-  { src: "photos/50.jpg", w: 483, h: 640 },
-  { src: "photos/39.jpg", w: 455, h: 640 },
-  { src: "photos/43.jpg", w: 640, h: 473 },
-  { src: "photos/32.jpg", w: 512, h: 640 },
-  { src: "photos/69.jpg", w: 360, h: 640 },
-  { src: "photos/01.jpg", w: 640, h: 480 },
-  { src: "photos/16.jpg", w: 640, h: 474 },
-  { src: "photos/03.jpg", w: 640, h: 470 },
-  { src: "photos/04.jpg", w: 640, h: 593 },
-  { src: "photos/05.jpg", w: 558, h: 640 },
-  { src: "photos/80.jpg", w: 480, h: 640 },
-  { src: "photos/61.jpg", w: 480, h: 640 },
-  { src: "photos/06.jpg", w: 640, h: 554 },
-  { src: "photos/07.jpg", w: 640, h: 505 },
-  { src: "photos/08.jpg", w: 522, h: 640 },
-  { src: "photos/09.jpg", w: 640, h: 475 },
-  { src: "photos/76.jpg", w: 640, h: 480 },
-  { src: "photos/67.jpg", w: 592, h: 640 },
-  { src: "photos/11.jpg", w: 640, h: 436 },
-  { src: "photos/13.jpg", w: 640, h: 486 },
-  { src: "photos/14.jpg", w: 640, h: 474 },
-  { src: "photos/15.jpg", w: 640, h: 407 },
-  { src: "photos/02.jpg", w: 640, h: 482 },
-  { src: "photos/17.jpg", w: 486, h: 640 },
-  { src: "photos/63.jpg", w: 640, h: 480 },
-  { src: "photos/77.jpg", w: 640, h: 480 },
-  { src: "photos/18.jpg", w: 640, h: 466 },
-  { src: "photos/19.jpg", w: 626, h: 640 },
-  { src: "photos/82.jpg", w: 480, h: 640 },
-  { src: "photos/25.jpg", w: 512, h: 640 },
-  { src: "photos/26.jpg", w: 640, h: 394 },
-  { src: "photos/27.jpg", w: 640, h: 489 },
-  { src: "photos/65.jpg", w: 640, h: 349 },
-  { src: "photos/28.jpg", w: 640, h: 410 },
-  { src: "photos/29.jpg", w: 640, h: 429 },
-  { src: "photos/31.jpg", w: 640, h: 417 },
-  { src: "photos/53.jpg", w: 491, h: 640 },
-  { src: "photos/68.jpg", w: 480, h: 640 },
-  { src: "photos/34.jpg", w: 640, h: 526 },
-  { src: "photos/42.jpg", w: 640, h: 474 },
-  { src: "photos/83.jpg", w: 480, h: 640 },
-  { src: "photos/49.jpg", w: 640, h: 399 },
-  { src: "photos/71.jpg", w: 380, h: 640 },
-  { src: "photos/33.jpg", w: 474, h: 640 },
-  { src: "photos/54.jpg", w: 640, h: 417 },
-  { src: "photos/21.jpg", w: 588, h: 640 },
-  { src: "photos/62.jpg", w: 480, h: 640 },
-  { src: "photos/23.jpg", w: 640, h: 556 },
-  { src: "photos/10.jpg", w: 640, h: 397 },
-  { src: "photos/35.jpg", w: 640, h: 359 },
-  { src: "photos/38.jpg", w: 640, h: 561 },
-  { src: "photos/40.jpg", w: 640, h: 480 },
-  { src: "photos/22.jpg", w: 622, h: 640 },
-  { src: "photos/70.jpg", w: 600, h: 640 },
-  { src: "photos/60.jpg", w: 480, h: 640 },
-  { src: "photos/37.jpg", w: 480, h: 640 },
-  { src: "photos/41.jpg", w: 505, h: 640 },
-  { src: "photos/78.jpg", w: 640, h: 480 },
-  { src: "photos/73.jpg", w: 625, h: 640 },
-  { src: "photos/72.jpg", w: 545, h: 640 },
-  { src: "photos/75.jpg", w: 640, h: 453 },
-  { src: "photos/74.jpg", w: 514, h: 640 },
-  { src: "photos/81.jpg", w: 640, h: 294 },
-  { src: "photos/57.jpg", w: 640, h: 361 },
-  { src: "photos/58.jpg", w: 640, h: 361 },
-  { src: "photos/20.jpg", w: 640, h: 429 },
-  { src: "photos/36.jpg", w: 640, h: 281 },
-  { src: "photos/24.jpg", w: 640, h: 434 }
+  { src: "photos/66.jpg", w: 602, h: 544, caption: "Grammie with the newest baby", tags: "gc" },
+  { src: "photos/12.jpg", w: 640, h: 539, caption: "Best buds", tags: "c" },
+  { src: "photos/46.jpg", w: 448, h: 640, caption: "Roller skates & attitude", tags: "c" },
+  { src: "photos/79.jpg", w: 640, h: 512, caption: "Brand new", tags: "c" },
+  { src: "photos/51.jpg", w: 640, h: 531, caption: "Not every Sunday was a good one", tags: "c" },
+  { src: "photos/56.jpg", w: 360, h: 528, caption: "Dressed up and ready", tags: "c" },
+  { src: "photos/84.jpg", w: 640, h: 558, caption: "Matching pink everything", tags: "c" },
+  { src: "photos/59.jpg", w: 480, h: 640, caption: "Fresh from Grammie's kitchen", tags: "gh" },
+  { src: "photos/52.jpg", w: 640, h: 497, caption: "The Halloween crew", tags: "c" },
+  { src: "photos/48.jpg", w: 640, h: 463, caption: "The pink Hummer", tags: "c" },
+  { src: "photos/55.jpg", w: 640, h: 427, caption: "Too cool for the party", tags: "c" },
+  { src: "photos/45.jpg", w: 640, h: 510, caption: "Porch days", tags: "c" },
+  { src: "photos/64.jpg", w: 480, h: 640, caption: "Grammie at Mount Rainier", tags: "g" },
+  { src: "photos/44.jpg", w: 482, h: 640, caption: "Lemonade, 20¢", tags: "c" },
+  { src: "photos/50.jpg", w: 483, h: 640, caption: "Sidewalk crew & baby doll", tags: "c" },
+  { src: "photos/39.jpg", w: 455, h: 640, caption: "A homemade card for Grammie", tags: "gc" },
+  { src: "photos/43.jpg", w: 640, h: 473, caption: "Grammie at school", tags: "gc" },
+  { src: "photos/32.jpg", w: 512, h: 640, caption: "Holding the new baby", tags: "c" },
+  { src: "photos/69.jpg", w: 360, h: 640, caption: "Grammie, rock star", tags: "g" },
+  { src: "photos/01.jpg", w: 640, h: 480, caption: "Front yard, all of us", tags: "gcr" },
+  { src: "photos/16.jpg", w: 640, h: 474, caption: "By the lake", tags: "gcr" },
+  { src: "photos/03.jpg", w: 640, h: 470, caption: "Silly faces", tags: "c" },
+  { src: "photos/04.jpg", w: 640, h: 593, caption: "Cheek squish", tags: "c" },
+  { src: "photos/05.jpg", w: 558, h: 640, caption: "Big hugs out front", tags: "c" },
+  { src: "photos/80.jpg", w: 480, h: 640, caption: "Sunset from the front yard", tags: "h" },
+  { src: "photos/61.jpg", w: 480, h: 640, caption: "Grammie flexing", tags: "gh" },
+  { src: "photos/06.jpg", w: 640, h: 554, caption: "Sunglasses selfie", tags: "c" },
+  { src: "photos/07.jpg", w: 640, h: 505, caption: "Backyard crew", tags: "cr" },
+  { src: "photos/08.jpg", w: 522, h: 640, caption: "Lined up on the stairs", tags: "cr" },
+  { src: "photos/09.jpg", w: 640, h: 475, caption: "Game night on the floor", tags: "cr" },
+  { src: "photos/76.jpg", w: 640, h: 480, caption: "Grammie's bookshelf", tags: "h" },
+  { src: "photos/67.jpg", w: 592, h: 640, caption: "Grammie at Elway's", tags: "g" },
+  { src: "photos/11.jpg", w: 640, h: 436, caption: "Park picnic", tags: "cr" },
+  { src: "photos/13.jpg", w: 640, h: 486, caption: "All in pink", tags: "cr" },
+  { src: "photos/14.jpg", w: 640, h: 474, caption: "Snuggie season", tags: "c" },
+  { src: "photos/15.jpg", w: 640, h: 407, caption: "By the fireplace", tags: "cr" },
+  { src: "photos/02.jpg", w: 640, h: 482, caption: "Silly faces, round two", tags: "c" },
+  { src: "photos/17.jpg", w: 486, h: 640, caption: "Selfie from above", tags: "c" },
+  { src: "photos/63.jpg", w: 640, h: 480, caption: "Grammie on the grill", tags: "gh" },
+  { src: "photos/77.jpg", w: 640, h: 480, caption: "The Last Supper on the wall", tags: "h" },
+  { src: "photos/18.jpg", w: 640, h: 466, caption: "Meeting the new baby", tags: "c" },
+  { src: "photos/19.jpg", w: 626, h: 640, caption: "Beach day", tags: "c" },
+  { src: "photos/82.jpg", w: 480, h: 640, caption: "Love lives at Grandma's house", tags: "h" },
+  { src: "photos/25.jpg", w: 512, h: 640, caption: "Two in one chair", tags: "c" },
+  { src: "photos/26.jpg", w: 640, h: 394, caption: "Carriage ride", tags: "cr" },
+  { src: "photos/27.jpg", w: 640, h: 489, caption: "Dinner out with Grammie", tags: "g" },
+  { src: "photos/65.jpg", w: 640, h: 349, caption: "Road trip with Grammie", tags: "g" },
+  { src: "photos/28.jpg", w: 640, h: 410, caption: "Ladies by the lake", tags: "gcr" },
+  { src: "photos/29.jpg", w: 640, h: 429, caption: "Game night at the table", tags: "cr" },
+  { src: "photos/31.jpg", w: 640, h: 417, caption: "Christmas in the living room", tags: "cr" },
+  { src: "photos/53.jpg", w: 491, h: 640, caption: "Christmas by the big tree", tags: "c" },
+  { src: "photos/68.jpg", w: 480, h: 640, caption: "Rain ponchos and all", tags: "g" },
+  { src: "photos/34.jpg", w: 640, h: 526, caption: "Meeting the chipmunks", tags: "c" },
+  { src: "photos/42.jpg", w: 640, h: 474, caption: "Isla Mujeres, 2009", tags: "gcr" },
+  { src: "photos/83.jpg", w: 480, h: 640, caption: "The big backyard tree", tags: "h" },
+  { src: "photos/49.jpg", w: 640, h: 399, caption: "Grammie's dance moves", tags: "gcr" },
+  { src: "photos/71.jpg", w: 380, h: 640, caption: "Goofing off at the park", tags: "c" },
+  { src: "photos/33.jpg", w: 474, h: 640, caption: "Bundled up by the water", tags: "c" },
+  { src: "photos/54.jpg", w: 640, h: 417, caption: "The whole crew at Christmas", tags: "gcr" },
+  { src: "photos/21.jpg", w: 588, h: 640, caption: "The crabapple tree", tags: "ch" },
+  { src: "photos/62.jpg", w: 480, h: 640, caption: "Grammie at the front door", tags: "gh" },
+  { src: "photos/23.jpg", w: 640, h: 556, caption: "Hanging out", tags: "c" },
+  { src: "photos/10.jpg", w: 640, h: 397, caption: "Christmas in Grammie's kitchen", tags: "chr" },
+  { src: "photos/35.jpg", w: 640, h: 359, caption: "Dinner with everyone", tags: "cr" },
+  { src: "photos/38.jpg", w: 640, h: 561, caption: "Game-day jersey", tags: "c" },
+  { src: "photos/40.jpg", w: 640, h: 480, caption: "Selfie at Grammie's", tags: "ch" },
+  { src: "photos/22.jpg", w: 622, h: 640, caption: "The castle", tags: "cr" },
+  { src: "photos/70.jpg", w: 600, h: 640, caption: "Epcot with Grammie", tags: "g" },
+  { src: "photos/60.jpg", w: 480, h: 640, caption: "Grammie & a Dr Pepper", tags: "gh" },
+  { src: "photos/37.jpg", w: 480, h: 640, caption: "Wedding night", tags: "c" },
+  { src: "photos/41.jpg", w: 505, h: 640, caption: "Wedding hugs with Grammie", tags: "g" },
+  { src: "photos/78.jpg", w: 640, h: 480, caption: "This is the day the Lord has made", tags: "h" },
+  { src: "photos/73.jpg", w: 625, h: 640, caption: "Matching red shirts", tags: "cr" },
+  { src: "photos/72.jpg", w: 545, h: 640, caption: "Couch catch-up", tags: "c" },
+  { src: "photos/75.jpg", w: 640, h: 453, caption: "Swing set, next generation", tags: "ch" },
+  { src: "photos/74.jpg", w: 514, h: 640, caption: "88 and fabulous", tags: "gh" },
+  { src: "photos/81.jpg", w: 640, h: 294, caption: "The little brick house", tags: "h" },
+  { src: "photos/57.jpg", w: 640, h: 361, caption: "Out front with Grammie", tags: "gchr" },
+  { src: "photos/58.jpg", w: 640, h: 361, caption: "The whole family", tags: "gchr" },
+  { src: "photos/20.jpg", w: 640, h: 429, caption: "All in blue", tags: "cr" },
+  { src: "photos/36.jpg", w: 640, h: 281, caption: "Wedding day, everyone", tags: "cr" },
+  { src: "photos/24.jpg", w: 640, h: 434, caption: "Cabin weekend", tags: "cr" }
 ];
 
 const book = document.getElementById("book"), leaf = document.getElementById("leaf");
@@ -680,53 +749,214 @@ document.getElementById("upright").addEventListener("click", () => {
 })();
 
 /* ---------- Gallery ---------- */
-const gallery = document.getElementById("gallery"), grid = document.getElementById("grid");
+const gallery = document.getElementById("gallery");
 const lightbox = document.getElementById("lightbox"), lbImg = document.getElementById("lbImg"), lbCap = document.getElementById("lbCap");
-let lbIndex = 0, lbReturn = null;
-function openLightbox(i, from) {
-  lbIndex = i; lbReturn = from;
-  lbImg.src = GALLERY[i].src; lbImg.alt = GALLERY[i].caption || `Family photo ${i + 1}`;
-  lbCap.textContent = GALLERY[i].caption || "";
+let lbSeq = [], lbPos = 0, lbReturn = null;
+function openLightbox(seq, pos, from) {
+  lbSeq = seq; lbPos = pos; lbReturn = from;
+  const p = GALLERY[seq[pos]];
+  lbImg.src = p.src; lbImg.alt = p.caption || "Family photo";
+  lbCap.textContent = p.caption || "";
   lightbox.hidden = false; document.body.style.overflow = "hidden";
   document.getElementById("lbClose").focus();
 }
-function closeLightbox() { lightbox.hidden = true; document.body.style.overflow = ""; if (lbReturn) lbReturn.focus(); }
-function stepLightbox(d) { openLightbox((lbIndex + d + GALLERY.length) % GALLERY.length, lbReturn); }
+function closeLightbox() { lightbox.hidden = true; document.body.style.overflow = ""; if (lbReturn) lbReturn.focus({ preventScroll: true }); }
+function stepLightbox(d) { openLightbox(lbSeq, (lbPos + d + lbSeq.length) % lbSeq.length, lbReturn); }
 document.getElementById("lbClose").addEventListener("click", closeLightbox);
 document.getElementById("lbPrev").addEventListener("click", () => stepLightbox(-1));
 document.getElementById("lbNext").addEventListener("click", () => stepLightbox(1));
 lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
 
-if (GALLERY.length) {
+const ALBUMS = [
+  { key: "h", title: "Grammie's House", sub: "Where it all began", cover: ["81", "82", "80"] },
+  { key: "g", title: "Grammie", sub: "The heart of it all", cover: ["74", "59", "61"] },
+  { key: "c", title: "The Cousins", sub: "Partners in mischief", cover: ["84", "44", "12"] },
+  { key: "r", title: "The Whole Crazy Crew", sub: "Together through the years", cover: ["58", "54", "01"] },
+];
+
+if (GALLERY.length) (() => {
   gallery.hidden = false;
-  const cards = GALLERY.map((p, i) => {
-    const b = document.createElement("button"); b.className = "photo";
-    const im = document.createElement("img"); im.src = p.src.replace(/\.jpg$/, "-thumb.jpg"); im.alt = p.caption || `Family photo ${i + 1}`; im.loading = "lazy";
-    if (p.w) { im.width = p.w; im.height = p.h; }
-    b.appendChild(im);
-    if (p.caption) { const s = document.createElement("span"); s.textContent = p.caption; b.appendChild(s); }
-    b.addEventListener("click", () => openLightbox(i, b));
-    return b;
-  });
-  // Lay the photos out in rows, each one dropped into the shortest column, so the order reads
-  // left to right and top to bottom (the newest photos end up along the bottom).
-  let cols = 0;
-  const layout = () => {
-    const n = Math.max(2, Math.min(4, Math.floor((grid.clientWidth + 18) / 228)));
-    if (n === cols) return;
-    cols = n; grid.innerHTML = "";
-    const columns = Array.from({ length: n }, () => { const c = document.createElement("div"); c.className = "col"; grid.appendChild(c); return c; });
-    const heights = new Array(n).fill(0);
-    cards.forEach((card, i) => {
-      const k = heights.indexOf(Math.min(...heights));
-      columns[k].appendChild(card);
-      heights[k] += (GALLERY[i].h || 3) / (GALLERY[i].w || 4) + 0.12;   // photo plus its white border
+  const $ = id => document.getElementById(id);
+  const albumsEl = $("albums"), albumEl = $("album"), stack = $("stack"), stCount = $("stCount"), gridBtn = $("gridBtn");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ALL = GALLERY.map((_, i) => i);
+  const thumb = p => p.src.replace(/\.jpg$/, "-thumb.jpg");
+  const byNum = n => GALLERY.findIndex(p => p.src === `photos/${n}.jpg`);
+
+  /* ---- the four collections ---- */
+  let openedFrom = null;
+  ALBUMS.forEach(a => {
+    a.list = ALL.filter(i => (GALLERY[i].tags || "").includes(a.key));
+    const b = document.createElement("button"); b.type = "button"; b.className = "album-card";
+    const mini = document.createElement("span"); mini.className = "mini"; mini.setAttribute("aria-hidden", "true");
+    a.cover.map(byNum).filter(i => i >= 0).forEach(i => {
+      const f = document.createElement("span"); f.className = "pf";
+      const im = document.createElement("img"); im.src = thumb(GALLERY[i]); im.alt = ""; im.loading = "lazy";
+      f.appendChild(im); mini.appendChild(f);
     });
-  };
-  layout();
-  addEventListener("resize", layout);
-  if (GALLERY.length < 2) { document.getElementById("lbPrev").hidden = true; document.getElementById("lbNext").hidden = true; }
-}
+    b.append(mini);
+    [["album-title", a.title], ["album-sub", a.sub], ["album-count", `${a.list.length} photos`]].forEach(([c, t]) => {
+      const x = document.createElement("span"); x.className = c; x.textContent = t; b.appendChild(x);
+    });
+    b.addEventListener("click", () => openAlbum(a, b));
+    $("albumGrid").appendChild(b);
+  });
+  $("allBtn").addEventListener("click", e => openAlbum(null, e.currentTarget));
+  $("albumBack").addEventListener("click", () => {
+    albumEl.hidden = true; albumsEl.hidden = false;
+    gallery.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    if (openedFrom) openedFrom.focus({ preventScroll: true });
+  });
+
+  /* ---- the shuffling stack ---- */
+  let list = ALL, pos = 0, busy = false;
+  const els = [], SLOTS = 4, box = { w: 420, h: 420 };
+  const T_OUT = reduced ? 0 : 280, T_IN = reduced ? 0 : 440;
+  const tilt = gi => (((gi * 53) % 9) - 4) * 0.85;
+  const at = k => list[((k % list.length) + list.length) % list.length];
+  function measure() {
+    box.w = Math.max(200, Math.min(stack.clientWidth - 40, 480));
+    box.h = Math.round(Math.min(Math.max(230, innerHeight * 0.5), 450));
+    stack.style.height = (box.h + 14 + 64 + 46) + "px";
+  }
+  function fit(el) {
+    const p = GALLERY[+el.dataset.gi], r = (p.h || 3) / (p.w || 4);
+    let w = box.w, h = w * r; if (h > box.h) { h = box.h; w = h / r; }
+    el.firstChild.style.width = Math.round(w) + "px"; el.firstChild.style.height = Math.round(h) + "px"; el.lastChild.style.width = Math.round(w) + "px";
+  }
+  function fill(el, k) {
+    const gi = at(k), p = GALLERY[gi];
+    el.dataset.gi = gi;
+    if (el.firstChild.getAttribute("src") !== p.src) el.firstChild.src = p.src;
+    el.firstChild.alt = p.caption || "Family photo";
+    el.lastChild.textContent = p.caption || "";
+    fit(el);
+  }
+  const pose = (d, gi) => `translate(-50%, -50%) translate(${d * 8}px, ${d * 6}px) rotate(${(d ? 1.2 : 0.45) * tilt(gi)}deg) scale(${1 - d * 0.03})`;
+  const away = dir => `translate(-50%, -50%) translate(${dir * 125}%, -4%) rotate(${dir * 18}deg)`;
+  function place(el, d) { el.style.zIndex = 10 - d; el.style.transform = pose(d, +el.dataset.gi); if (d) el.setAttribute("aria-hidden", "true"); else el.removeAttribute("aria-hidden"); }
+  function build() {
+    stack.textContent = ""; els.length = 0;
+    for (let d = 0; d < Math.min(SLOTS, list.length); d++) {
+      const el = document.createElement("figure"); el.className = "polaroid";
+      const im = document.createElement("img"); im.draggable = false; im.decoding = "async";
+      el.append(im, document.createElement("figcaption"));
+      fill(el, pos + d); el.style.transition = "none"; place(el, d);
+      stack.appendChild(el); els.push(el);
+    }
+    stack.offsetWidth; els.forEach(el => (el.style.transition = ""));
+    update();
+  }
+  function update() {
+    stCount.textContent = `${pos + 1} of ${list.length}`;
+    $("stPrev").hidden = $("stNext").hidden = list.length < 2;
+    for (let k = 1; k <= 3; k++) { const im = new Image(); im.src = GALLERY[at(pos + SLOTS - 1 + k)].src; }
+  }
+  function next(dir = -1) {
+    if (busy || list.length < 2) return; busy = true;
+    const front = els.shift();
+    front.style.zIndex = 30; front.style.transform = away(dir);
+    pos = (pos + 1) % list.length;
+    els.forEach((el, d) => place(el, d)); update();
+    setTimeout(() => {                       // tuck the old front photo in at the back of the pile
+      fill(front, pos + els.length); place(front, els.length); els.push(front);
+      setTimeout(() => (busy = false), T_IN * 0.5);
+    }, T_OUT);
+  }
+  function prev() {
+    if (busy || list.length < 2) return; busy = true;
+    const back = els.pop();
+    pos = (pos - 1 + list.length) % list.length; fill(back, pos);
+    back.style.transition = "none"; back.style.zIndex = 30; back.style.transform = away(-1);
+    back.offsetWidth; back.style.transition = "";
+    els.unshift(back); els.forEach((el, d) => place(el, d)); back.style.zIndex = 30; update();
+    setTimeout(() => { back.style.zIndex = 10; busy = false; }, T_IN);
+  }
+  $("stNext").addEventListener("click", () => next(-1));
+  $("stPrev").addEventListener("click", prev);
+  stack.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") next(-1);
+    else if (e.key === "ArrowLeft") prev();
+    else if (e.key === "Enter" || e.key === " ") openLightbox(list, pos, stack);
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+  // swipe (or drag with a mouse): the photo follows the finger, then flies off
+  let drag = null;
+  stack.addEventListener("pointerdown", e => {
+    if (busy || e.button > 0 || !els.length) return;
+    drag = { x: e.clientX, y: e.clientY, dx: 0, moved: false, id: e.pointerId, t: Date.now() };
+  });
+  stack.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      drag.moved = true; stack.setPointerCapture(e.pointerId); els[0].classList.add("dragging");
+    }
+    drag.dx = dx;
+    els[0].style.transform = `${pose(0, +els[0].dataset.gi)} translateX(${dx}px) rotate(${dx * 0.05}deg)`;
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.moved) { if (e.type === "pointerup" && Date.now() - d.t < 600 && e.target.closest(".polaroid")) openLightbox(list, pos, stack); return; }
+    const f = els[0]; f.classList.remove("dragging");
+    if (d.dx < -70) next(-1);
+    else if (d.dx > 70) { place(f, 0); prev(); }
+    else place(f, 0);
+  }
+  stack.addEventListener("pointerup", endDrag);
+  stack.addEventListener("pointercancel", endDrag);
+
+  /* ---- view all, as a grid of snapshots ---- */
+  const grid = $("grid");
+  let gridCols = 0;
+  function layoutGrid(force) {
+    const n = Math.max(2, Math.min(4, Math.floor((grid.clientWidth + 18) / 228)));
+    if (!force && n === gridCols) return;
+    gridCols = n; grid.textContent = "";
+    const cols = Array.from({ length: n }, () => { const c = document.createElement("div"); c.className = "col"; grid.appendChild(c); return c; });
+    const heights = new Array(n).fill(0);
+    list.forEach((gi, j) => {
+      const p = GALLERY[gi];
+      const b = document.createElement("button"); b.type = "button"; b.className = "photo";
+      const im = document.createElement("img"); im.src = thumb(p); im.alt = p.caption || "Family photo"; im.loading = "lazy";
+      if (p.w) { im.width = p.w; im.height = p.h; }
+      b.appendChild(im);
+      if (p.caption) { const sp = document.createElement("span"); sp.textContent = p.caption; b.appendChild(sp); }
+      b.addEventListener("click", () => openLightbox(list, j, b));
+      const k = heights.indexOf(Math.min(...heights));
+      cols[k].appendChild(b);
+      heights[k] += (p.h || 3) / (p.w || 4) + 0.2;
+    });
+  }
+  function setGridBtn() { gridBtn.textContent = grid.hidden ? `View all ${list.length} photos` : "Hide the grid"; }
+  gridBtn.addEventListener("click", () => {
+    grid.hidden = !grid.hidden; setGridBtn();
+    if (!grid.hidden) { layoutGrid(true); grid.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
+  });
+
+  function openAlbum(a, from) {
+    openedFrom = from;
+    list = a ? a.list : ALL; pos = 0;
+    $("albumTitle").textContent = a ? a.title : "Every Photo";
+    $("albumSub").textContent = a ? a.sub : `All ${ALL.length} memories`;
+    albumsEl.hidden = true; albumEl.hidden = false;
+    grid.hidden = !!a;
+    measure(); build(); setGridBtn();
+    if (!grid.hidden) layoutGrid(true);
+    gallery.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    stack.focus({ preventScroll: true });
+  }
+  addEventListener("resize", () => {
+    if (albumEl.hidden) return;
+    measure(); els.forEach(fit); els.forEach((el, d) => place(el, d));
+    if (!grid.hidden) layoutGrid(false);
+  });
+  if (GALLERY.length < 2) { $("lbPrev").hidden = true; $("lbNext").hidden = true; }
+})();
 </script>
 </body>
 </html>
