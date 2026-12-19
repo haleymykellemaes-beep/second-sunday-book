@@ -197,6 +197,10 @@ h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weig
 .photo:hover { transform: rotate(0) scale(1.02); }
 .photo img { display: block; width: 100%; height: auto; background: #eee; }
 .photo:has(span) { padding-bottom: 12px; }
+@media (max-width: 600px) {   /* two smaller snapshots side by side on phones */
+  .grid { gap: 10px; }
+  .photo { padding: 5px 5px 16px; margin-bottom: 12px; }
+}
 .photo span { display: block; margin-top: 8px; font-family: var(--display); font-style: italic; font-size: 15px; color: #3a3550; }
 .lightbox {
   position: fixed; inset: 0; z-index: 90; background: rgba(20, 12, 18, .92);
@@ -328,7 +332,6 @@ const GALLERY = [
   { src: "photos/66.jpg", w: 602, h: 544 },
   { src: "photos/12.jpg", w: 640, h: 539 },
   { src: "photos/46.jpg", w: 448, h: 640 },
-  { src: "photos/47.jpg", w: 640, h: 480 },
   { src: "photos/79.jpg", w: 640, h: 512 },
   { src: "photos/51.jpg", w: 640, h: 531 },
   { src: "photos/56.jpg", w: 360, h: 528 },
@@ -708,7 +711,7 @@ if (GALLERY.length) {
   // left to right and top to bottom (the newest photos end up along the bottom).
   let cols = 0;
   const layout = () => {
-    const n = Math.max(1, Math.min(4, Math.floor((grid.clientWidth + 18) / 228)));
+    const n = Math.max(2, Math.min(4, Math.floor((grid.clientWidth + 18) / 228)));
     if (n === cols) return;
     cols = n; grid.innerHTML = "";
     const columns = Array.from({ length: n }, () => { const c = document.createElement("div"); c.className = "col"; grid.appendChild(c); return c; });
