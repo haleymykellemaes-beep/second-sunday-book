@@ -125,12 +125,16 @@ h1 {
 .half.right::after, .face.front::after { background: linear-gradient(90deg, rgba(0,0,0,.24), rgba(0,0,0,.07) 3%, transparent 9%); }
 
 /* the page being turned: a leaf with a front and a back, hinged at the spine */
-.leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; visibility: hidden; pointer-events: none; z-index: 2; will-change: transform;
+.leaf { position: absolute; top: 0; bottom: 0; left: 50%; width: 50%; visibility: hidden; pointer-events: none; z-index: 2; will-change: transform; transform: perspective(3000px) rotateY(0deg);
   transform-origin: left center; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
-.single .leaf { left: 0; width: 100%; }
-.face { position: absolute; inset: 0; background: var(--paper); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.single .leaf { left: 0; width: 100%; transform: perspective(2400px) rotateY(0deg); }
+.face { position: absolute; inset: 0; background: var(--paper); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transform: translateZ(.1px); -webkit-transform: translateZ(.1px); }
+/* Safari gives each picture its own layer, which ignores its parent's hidden back and shows through
+   mirrored mid-turn; hiding the back on every child stops that flicker */
+.face * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .face.front { border-radius: 2px 8px 8px 2px; }
-.face.back { transform: rotateY(180deg); border-radius: 8px 2px 2px 8px; }
+.face.back { transform: rotateY(180deg) translateZ(.1px); -webkit-transform: rotateY(180deg) translateZ(.1px); border-radius: 8px 2px 2px 8px; }
 .face .shade { position: absolute; inset: 0; border-radius: inherit; background: rgba(40,10,20,.35); opacity: 0; }
 .leaf.fwd  { visibility: visible; animation: flipFwd .8s cubic-bezier(.45,.05,.35,1) forwards; }
 .leaf.bwd  { visibility: visible; animation: flipBwd .8s cubic-bezier(.45,.05,.35,1) forwards; }
@@ -181,7 +185,8 @@ h1 {
 h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weight: 800; color: var(--berry); font-size: clamp(28px, 4.4vw, 40px); margin: 4px 0 4px; line-height: 1.1; }
 .gallery-head p { margin: 0; color: var(--ink-soft); }
 /* photos keep their own shape, stacked in columns like snapshots on a table */
-.grid { columns: 4 210px; column-gap: 18px; }
+.grid { display: flex; gap: 18px; align-items: flex-start; }
+.grid .col { flex: 1 1 0; min-width: 0; }
 .photo {
   display: block; width: 100%; break-inside: avoid; -webkit-column-break-inside: avoid;
   margin: 0 0 18px; padding: 10px 10px 30px; background: #fff; box-shadow: var(--shadow); border: 0; cursor: pointer;
@@ -320,6 +325,7 @@ const src = p => p === 0 ? "pages/endpaper.jpg" : `pages/${String(p).padStart(2,
    with a smaller copy beside it named photos/20-thumb.jpg (w and h are that copy's size).
    The caption is optional. */
 const GALLERY = [
+  // oldest first; the five most recent are last so they sit along the bottom
   { src: "photos/01.jpg", w: 640, h: 480 },
   { src: "photos/02.jpg", w: 640, h: 482 },
   { src: "photos/03.jpg", w: 640, h: 470 },
@@ -338,7 +344,16 @@ const GALLERY = [
   { src: "photos/16.jpg", w: 640, h: 474 },
   { src: "photos/17.jpg", w: 486, h: 640 },
   { src: "photos/18.jpg", w: 640, h: 466 },
-  { src: "photos/19.jpg", w: 626, h: 640 }
+  { src: "photos/19.jpg", w: 626, h: 640 },
+  { src: "photos/25.jpg", w: 512, h: 640 },
+  { src: "photos/26.jpg", w: 640, h: 394 },
+  { src: "photos/27.jpg", w: 640, h: 489 },
+  { src: "photos/28.jpg", w: 640, h: 410 },
+  { src: "photos/20.jpg", w: 640, h: 429 },
+  { src: "photos/21.jpg", w: 588, h: 640 },
+  { src: "photos/22.jpg", w: 622, h: 640 },
+  { src: "photos/23.jpg", w: 640, h: 556 },
+  { src: "photos/24.jpg", w: 640, h: 434 }
 ];
 
 const book = document.getElementById("book"), leaf = document.getElementById("leaf");
@@ -627,15 +642,32 @@ lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLightb
 
 if (GALLERY.length) {
   gallery.hidden = false;
-  GALLERY.forEach((p, i) => {
+  const cards = GALLERY.map((p, i) => {
     const b = document.createElement("button"); b.className = "photo";
     const im = document.createElement("img"); im.src = p.src.replace(/\.jpg$/, "-thumb.jpg"); im.alt = p.caption || `Family photo ${i + 1}`; im.loading = "lazy";
     if (p.w) { im.width = p.w; im.height = p.h; }
     b.appendChild(im);
     if (p.caption) { const s = document.createElement("span"); s.textContent = p.caption; b.appendChild(s); }
     b.addEventListener("click", () => openLightbox(i, b));
-    grid.appendChild(b);
+    return b;
   });
+  // Lay the photos out in rows, each one dropped into the shortest column, so the order reads
+  // left to right and top to bottom (the newest photos end up along the bottom).
+  let cols = 0;
+  const layout = () => {
+    const n = Math.max(1, Math.min(4, Math.floor((grid.clientWidth + 18) / 228)));
+    if (n === cols) return;
+    cols = n; grid.innerHTML = "";
+    const columns = Array.from({ length: n }, () => { const c = document.createElement("div"); c.className = "col"; grid.appendChild(c); return c; });
+    const heights = new Array(n).fill(0);
+    cards.forEach((card, i) => {
+      const k = heights.indexOf(Math.min(...heights));
+      columns[k].appendChild(card);
+      heights[k] += (GALLERY[i].h || 3) / (GALLERY[i].w || 4) + 0.12;   // photo plus its white border
+    });
+  };
+  layout();
+  addEventListener("resize", layout);
   if (GALLERY.length < 2) { document.getElementById("lbPrev").hidden = true; document.getElementById("lbNext").hidden = true; }
 }
 </script>
