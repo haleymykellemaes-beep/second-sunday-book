@@ -180,14 +180,17 @@ h1 {
 .gallery-head { text-align: center; margin-bottom: 20px; }
 h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weight: 800; color: var(--berry); font-size: clamp(28px, 4.4vw, 40px); margin: 4px 0 4px; line-height: 1.1; }
 .gallery-head p { margin: 0; color: var(--ink-soft); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+/* photos keep their own shape, stacked in columns like snapshots on a table */
+.grid { columns: 4 210px; column-gap: 18px; }
 .photo {
-  margin: 0; padding: 10px 10px 12px; background: #fff; box-shadow: var(--shadow); border: 0; cursor: pointer;
+  display: block; width: 100%; break-inside: avoid; -webkit-column-break-inside: avoid;
+  margin: 0 0 18px; padding: 10px 10px 30px; background: #fff; box-shadow: var(--shadow); border: 0; cursor: pointer;
   border-radius: 3px; text-align: left; transition: transform .2s ease;
 }
 .photo:nth-child(odd) { transform: rotate(-1.2deg); } .photo:nth-child(even) { transform: rotate(1deg); }
 .photo:hover { transform: rotate(0) scale(1.02); }
-.photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo img { display: block; width: 100%; height: auto; background: #eee; }
+.photo:has(span) { padding-bottom: 12px; }
 .photo span { display: block; margin-top: 8px; font-family: var(--display); font-style: italic; font-size: 15px; color: #3a3550; }
 .lightbox {
   position: fixed; inset: 0; z-index: 90; background: rgba(20, 12, 18, .92);
@@ -196,7 +199,7 @@ h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weig
 .lightbox figure { margin: 0; display: grid; gap: 10px; justify-items: center; }
 .lightbox img { max-width: 100%; max-height: calc(100vh - 140px); border-radius: 4px; }
 .lightbox figcaption { color: #f3e6ec; font-family: var(--display); font-style: italic; font-size: 17px; text-align: center; }
-.lb-btn { position: absolute; border: 0; background: rgba(255,255,255,.14); color: #fff; border-radius: 999px; cursor: pointer; font: 800 14px var(--body); padding: 9px 15px; }
+.lb-btn { position: absolute; z-index: 1; border: 0; background: rgba(20,12,18,.6); box-shadow: 0 0 0 1px rgba(255,255,255,.25); color: #fff; border-radius: 999px; cursor: pointer; font: 800 14px var(--body); padding: 9px 15px; }
 .lb-close { top: calc(env(safe-area-inset-top, 0px) + 12px); right: max(12px, env(safe-area-inset-right, 0px)); }
 .lb-prev { left: max(10px, env(safe-area-inset-left, 0px)); top: 50%; }
 .lb-next { right: max(10px, env(safe-area-inset-right, 0px)); top: 50%; }
@@ -313,8 +316,30 @@ const src = p => p === 0 ? "pages/endpaper.jpg" : `pages/${String(p).padStart(2,
 
 /* ---------- Family photos ----------
    Add a photo by putting it in the photos folder and listing it here, e.g.
-   { src: "photos/01.jpg", caption: "Second Sunday, summer 2019" }            */
-const GALLERY = [];
+   { src: "photos/20.jpg", w: 640, h: 480, caption: "Second Sunday, summer 2019" }
+   with a smaller copy beside it named photos/20-thumb.jpg (w and h are that copy's size).
+   The caption is optional. */
+const GALLERY = [
+  { src: "photos/01.jpg", w: 640, h: 480 },
+  { src: "photos/02.jpg", w: 640, h: 482 },
+  { src: "photos/03.jpg", w: 640, h: 470 },
+  { src: "photos/04.jpg", w: 640, h: 593 },
+  { src: "photos/05.jpg", w: 558, h: 640 },
+  { src: "photos/06.jpg", w: 640, h: 554 },
+  { src: "photos/07.jpg", w: 640, h: 505 },
+  { src: "photos/08.jpg", w: 522, h: 640 },
+  { src: "photos/09.jpg", w: 640, h: 475 },
+  { src: "photos/10.jpg", w: 640, h: 397 },
+  { src: "photos/11.jpg", w: 640, h: 436 },
+  { src: "photos/12.jpg", w: 640, h: 485 },
+  { src: "photos/13.jpg", w: 640, h: 486 },
+  { src: "photos/14.jpg", w: 640, h: 474 },
+  { src: "photos/15.jpg", w: 640, h: 407 },
+  { src: "photos/16.jpg", w: 640, h: 474 },
+  { src: "photos/17.jpg", w: 486, h: 640 },
+  { src: "photos/18.jpg", w: 640, h: 466 },
+  { src: "photos/19.jpg", w: 626, h: 640 }
+];
 
 const book = document.getElementById("book"), leaf = document.getElementById("leaf");
 const leftHalf = document.getElementById("leftHalf"), rightHalf = document.getElementById("rightHalf");
@@ -588,7 +613,7 @@ const lightbox = document.getElementById("lightbox"), lbImg = document.getElemen
 let lbIndex = 0, lbReturn = null;
 function openLightbox(i, from) {
   lbIndex = i; lbReturn = from;
-  lbImg.src = GALLERY[i].src; lbImg.alt = GALLERY[i].caption || "Family photo";
+  lbImg.src = GALLERY[i].src; lbImg.alt = GALLERY[i].caption || `Family photo ${i + 1}`;
   lbCap.textContent = GALLERY[i].caption || "";
   lightbox.hidden = false; document.body.style.overflow = "hidden";
   document.getElementById("lbClose").focus();
@@ -604,7 +629,8 @@ if (GALLERY.length) {
   gallery.hidden = false;
   GALLERY.forEach((p, i) => {
     const b = document.createElement("button"); b.className = "photo";
-    const im = document.createElement("img"); im.src = p.src; im.alt = p.caption || "Family photo"; im.loading = "lazy";
+    const im = document.createElement("img"); im.src = p.src.replace(/\.jpg$/, "-thumb.jpg"); im.alt = p.caption || `Family photo ${i + 1}`; im.loading = "lazy";
+    if (p.w) { im.width = p.w; im.height = p.h; }
     b.appendChild(im);
     if (p.caption) { const s = document.createElement("span"); s.textContent = p.caption; b.appendChild(s); }
     b.addEventListener("click", () => openLightbox(i, b));
