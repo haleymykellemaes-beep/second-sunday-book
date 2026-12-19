@@ -429,8 +429,8 @@ nextBtn.addEventListener("click", () => go(cur + 1));
 restart.addEventListener("click", () => go(0, false));
 
 /* ---------- Read to me ----------
-   Reads each spread aloud with the device's own voice, then turns the page by itself.
-   The words below are the book's, written the way they should sound (one line per breath). */
+   Plays the recorded narration for each spread, then turns the page by itself.
+   SAY holds the words each recording speaks (written the way they sound, one line per breath). */
 const SAY = {
   1: "Second Sunday at Grammie's.\nThe little house with a big heart.",
   2: "Proverbs, chapter 24, verses 3 and 4.\nBy wisdom a house is built,\nand through understanding it is established;\nthrough knowledge its rooms are filled with rare and beautiful treasures.",
@@ -463,67 +463,57 @@ const SAY = {
   33: "Merry Christmas, 2026."
 };
 const readBtn = document.getElementById("readBtn");
-const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-let voice = null, reading = false, readToken = 0, readTimer = null;
-function pickVoice() {
-  const vs = speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang));
-  const liked = [/\bAva\b/i, /Samantha/i, /Allison/i, /Susan/i, /Natural/i, /Google US English/i, /Karen/i, /Serena/i];
-  for (const r of liked) { const v = vs.find(v => r.test(v.name) && /US/i.test(v.lang)) || vs.find(v => r.test(v.name)); if (v) return v; }
-  return vs.find(v => /US/i.test(v.lang)) || vs[0] || null;
-}
+// The narration is recorded: audio/NN.mp3 for every page with words (pages listed in SAY above).
+// To use a new recording, replace those files; nothing else needs to change.
+const narr = new Audio(); narr.preload = "auto";
+const audioFor = p => `audio/${String(p).padStart(2, "0")}.mp3`;
+let reading = false, readToken = 0, readTimer = null;
 function setReadBtn() {
   readBtn.classList.toggle("on", reading);
   readBtn.lastChild.textContent = reading ? "Stop reading" : "Read to me";
   readBtn.setAttribute("aria-pressed", String(reading));
 }
 function stopReading() {
-  reading = false; readToken++; clearTimeout(readTimer);
-  if (canSpeak) speechSynthesis.cancel();
+  reading = false; readToken++; clearTimeout(readTimer); narr.pause();
   setReadBtn();
 }
 function readView() {
   const token = ++readToken;
-  clearTimeout(readTimer); speechSynthesis.cancel();
-  const lines = VIEWS[cur].filter(p => p > 0).flatMap(p => (SAY[p] || "").split("\n")).map(s => s.trim()).filter(Boolean);
+  clearTimeout(readTimer); narr.pause();
+  const files = VIEWS[cur].filter(p => p > 0 && SAY[p]).map(audioFor);
   let k = 0;
   const next = () => {
     if (token !== readToken) return;
-    if (k >= lines.length) {
+    if (k >= files.length) {
       // a moment to look at the pictures, then turn the page (photo pages get a little longer)
       readTimer = setTimeout(() => {
         if (token !== readToken) return;
         if (cur >= VIEWS.length - 1) stopReading(); else go(cur + 1);
-      }, lines.length ? 1500 : 3500);
+      }, files.length ? 1500 : 3500);
       return;
     }
-    const u = new SpeechSynthesisUtterance(lines[k++]);
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : "en-US"; u.rate = 0.9; u.pitch = 1.05;
-    u.onend = () => { if (token === readToken) readTimer = setTimeout(next, 280); };
-    u.onerror = u.onend;
-    speechSynthesis.speak(u);
+    narr.src = files[k++];
+    narr.onended = () => { if (token === readToken) readTimer = setTimeout(next, 350); };
+    narr.onerror = () => { if (token === readToken) readTimer = setTimeout(next, 350); };
+    const played = narr.play();
+    if (played && played.catch) played.catch(e => { if (e && e.name === "NotAllowedError" && token === readToken) stopReading(); });
   };
   next();
 }
 function onPageChanged() {
   if (!reading) return;
   // wait for the page turn to finish, then read the new pages
-  readToken++; clearTimeout(readTimer); speechSynthesis.cancel();
+  readToken++; clearTimeout(readTimer); narr.pause();
   readTimer = setTimeout(readView, 950);
 }
-if (canSpeak) {
-  readBtn.hidden = false;
-  voice = pickVoice();
-  speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", () => { voice = pickVoice(); });
-  readBtn.addEventListener("click", () => {
-    if (reading) { stopReading(); return; }
-    if (!voice) voice = pickVoice();
-    reading = true; setReadBtn();
-    if (cur === VIEWS.length - 1) { go(0, false); }
-    readView();                       // must start inside the tap, or phones stay silent
-  });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && reading) stopReading(); });
-}
+readBtn.hidden = false;
+readBtn.addEventListener("click", () => {
+  if (reading) { stopReading(); return; }
+  reading = true; setReadBtn();
+  if (cur === VIEWS.length - 1) go(0, false);
+  readView();                         // must start inside the tap, or phones stay silent
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && reading) stopReading(); });
 
 
 /* tap or swipe the page */
