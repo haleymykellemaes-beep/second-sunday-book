@@ -349,11 +349,11 @@ footer .verse { font-family: var(--display); font-style: italic; font-size: 16px
     </div>
     <div id="albums">
       <div class="albums" id="albumGrid"></div>
-      <p class="albums-foot">Tap a collection to explore the memories. <button class="linkbtn" id="allBtn" type="button">Or see every photo</button></p>
+      <p class="albums-foot"><button class="linkbtn" id="allBtn" type="button">See every photo</button></p>
     </div>
     <div id="album" hidden>
       <div class="album-bar"><button class="linkbtn" id="albumBack" type="button">‹ All collections</button></div>
-      <div class="album-head"><h3 id="albumTitle"></h3><p id="albumSub"></p></div>
+      <div class="album-head"><h3 id="albumTitle"></h3></div>
       <div class="stack-wrap">
         <button class="stack-arrow" id="stPrev" type="button" aria-label="Previous photo">‹</button>
         <div class="stack" id="stack" tabindex="0" role="group" aria-roledescription="photo stack" aria-label="Photos. Use the arrow keys to shuffle, Enter to enlarge."></div>
@@ -804,7 +804,7 @@ if (GALLERY.length) (() => {
       f.appendChild(im); mini.appendChild(f);
     });
     b.append(mini);
-    [["album-title", a.title], ["album-sub", a.sub]].forEach(([c, t]) => {
+    [["album-title", a.title]].forEach(([c, t]) => {
       const x = document.createElement("span"); x.className = c; x.textContent = t; b.appendChild(x);
     });
     b.addEventListener("click", () => openAlbum(a, b));
@@ -951,7 +951,7 @@ if (GALLERY.length) (() => {
     openedFrom = from;
     list = a ? a.list : ALL; pos = 0;
     $("albumTitle").textContent = a ? a.title : "Every Photo";
-    $("albumSub").textContent = a ? a.sub : "All the memories";
+    
     albumsEl.hidden = true; albumEl.hidden = false;
     grid.hidden = !!a;
     measure(); build(); setGridBtn();
