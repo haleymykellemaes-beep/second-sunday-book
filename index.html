@@ -208,7 +208,9 @@ h2 { font-family: var(--display); font-variation-settings: "SOFT" 100; font-weig
 .gallery-head .gallery-sub { margin: 6px auto 0; max-width: 64ch; color: var(--ink-soft); font-size: clamp(15px, 2vw, 17px); }
 
 /* the four collections, each a little pile of snapshots */
-.albums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(22px, 4vw, 44px) clamp(12px, 4vw, 44px); max-width: 820px; margin: 18px auto 0; }
+.albums { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(22px, 4vw, 44px) clamp(12px, 4vw, 44px); max-width: 980px; margin: 18px auto 0; }
+.album-card { flex: 0 1 calc((100% - 2 * clamp(12px, 4vw, 44px)) / 3); min-width: 0; }
+@media (max-width: 600px) { .album-card { flex-basis: calc((100% - clamp(12px, 4vw, 44px)) / 2); } }
 .album-card { border: 0; background: none; padding: 0; cursor: pointer; text-align: center; color: inherit; font: inherit; border-radius: 12px; }
 .album-card:focus-visible { outline: 3px solid var(--berry); outline-offset: 6px; }
 .mini { position: relative; display: block; width: 100%; max-width: 340px; aspect-ratio: 1 / .9; margin: 0 auto 12px; }
@@ -414,7 +416,7 @@ const GALLERY = [
   { src: "photos/64.jpg", w: 480, h: 640, caption: "Grammie at Mount Rainier", tags: "g" },
   { src: "photos/44.jpg", w: 482, h: 640, caption: "Lemonade, 20¢", tags: "c" },
   { src: "photos/50.jpg", w: 483, h: 640, caption: "Sidewalk crew & baby doll", tags: "c" },
-  { src: "photos/92.jpg", w: 480, h: 640, caption: "The Grammie's House Pledge", tags: "h" },
+  { src: "photos/92.jpg", w: 480, h: 640, caption: "The Grammie's House Pledge", tags: "c" },
   { src: "photos/39.jpg", w: 455, h: 640, caption: "A homemade card for Grammie", tags: "g" },
   { src: "photos/43.jpg", w: 640, h: 473, caption: "Grammie at school", tags: "g" },
   { src: "photos/32.jpg", w: 512, h: 640, caption: "Holding the new baby", tags: "c" },
@@ -651,7 +653,8 @@ const readBtn = document.getElementById("readBtn");
 // The narration is recorded: audio/NN.mp3 for every page with words (pages listed in SAY above).
 // To use a new recording, replace those files; nothing else needs to change.
 const narr = new Audio(); narr.preload = "auto";
-const audioFor = p => `audio/${String(p).padStart(2, "0")}.mp3`;
+const AUDIO_V = "haley2";   // change this whenever the recordings are replaced, so phones fetch the new ones
+const audioFor = p => `audio/${String(p).padStart(2, "0")}.mp3?v=${AUDIO_V}`;
 let reading = false, readToken = 0, readTimer = null;
 function setReadBtn() {
   readBtn.classList.toggle("on", reading);
@@ -790,7 +793,6 @@ const ALBUMS = [
   { key: "g", title: "Grammie", sub: "The heart of it all", cover: ["74", "59", "61"] },
   { key: "c", title: "The Cousins", sub: "Partners in mischief", cover: ["84", "44", "12"] },
   { key: "r", title: "The Whole Crazy Crew", sub: "Together through the years", cover: ["58", "54", "01"] },
-  { key: "h", title: "Grammie's House", sub: "Where it all began", cover: ["81", "82", "80"] },
 ];
 
 if (GALLERY.length) (() => {
