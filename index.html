@@ -638,7 +638,7 @@ const readBtn = document.getElementById("readBtn");
 // The narration is recorded: audio/NN.mp3 for every page with words (pages listed in SAY above).
 // To use a new recording, replace those files; nothing else needs to change.
 const narr = new Audio(); narr.preload = "auto";
-const AUDIO_V = "haley3";   // change this whenever the recordings are replaced, so phones fetch the new ones
+const AUDIO_V = "haley4";   // change this whenever the recordings are replaced, so phones fetch the new ones
 const audioFor = p => `audio/${String(p).padStart(2, "0")}.mp3?v=${AUDIO_V}`;
 let reading = false, readToken = 0, readTimer = null;
 function setReadBtn() {
